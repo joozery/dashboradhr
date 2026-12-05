@@ -1,4 +1,11 @@
-/* Design tokens + base. Component styles live in each component's .module.css */
+/* Design tokens + base. Component styles live in each component's .module.css
+ *
+ * Breakpoints (CSS can't read custom properties inside @media, so keep these literal):
+ *   sm  640px   phones: tables become cards, forms go single column
+ *   md  900px   sidebar becomes a top bar below this
+ *   lg 1280px   two-column overview layout (list column needs ~400px)
+ *   xl 1200px   4-up stat cards
+ */
 :root {
   --brand: #ffd800;
   --brand-strong: #e6c200;

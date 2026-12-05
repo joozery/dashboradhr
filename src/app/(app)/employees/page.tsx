@@ -4,10 +4,10 @@ import { EmployeeFilters } from "@/components/employees/EmployeeFilters";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
+import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { baht } from "@/lib/format";
 import { getEmployees } from "@/lib/queries";
-import s from "./employees.module.css";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
@@ -25,12 +25,12 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         description={user.role === "hr" ? "จัดการข้อมูลพนักงานทุกสาขา" : "ข้อมูลพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
         actions={user.role === "hr" ? <AddEmployeeDialog branches={branchOptions} /> : undefined}
       />
-      <div className={s.stats}>
+      <StatGrid>
         <StatCard icon={Users} label="พนักงานทั้งหมด" value={stats.total} />
         <StatCard icon={UserCheck} tone="success" label="ทำงานอยู่" value={stats.active} />
         <StatCard icon={UserMinus} label="ออกแล้ว" value={stats.inactive} />
         <StatCard icon={Banknote} tone="brand" label="เงินเดือนเฉลี่ย" value={`฿${baht(stats.avgSalary)}`} hint="เฉพาะคนที่ทำงานอยู่" />
-      </div>
+      </StatGrid>
       <EmployeeFilters branches={branchOptions} values={filter} resultCount={employees.length} />
       <EmployeeTable employees={employees} branches={branches} />
     </>
