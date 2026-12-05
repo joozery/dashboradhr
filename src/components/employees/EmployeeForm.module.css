@@ -5,4 +5,5 @@
 .pw { display: flex; gap: 8px; }
 .footer { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .error { margin-right: auto; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-bg); color: var(--danger); font-size: 14px; }
+@media (min-width: 1500px) { .group { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .group { grid-template-columns: 1fr; } }

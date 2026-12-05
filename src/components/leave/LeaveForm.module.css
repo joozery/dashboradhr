@@ -2,5 +2,6 @@
 .full { grid-column: 1 / -1; }
 .check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); }
+@media (min-width: 1500px) { .form { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .footer { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .error { margin-right: auto; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-bg); color: var(--danger); font-size: 14px; }
