@@ -1,0 +1,11 @@
+.person { display: flex; align-items: center; gap: 12px; }
+.name { font-weight: 600; }
+.sub { font-size: 12px; color: var(--muted); }
+.branch { display: inline-block; padding: 2px 10px; border-radius: 6px; background: #f1f3f6; font-size: 13px; }
+.time { display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
+.late { color: #b45309; }
+.lateNote { font-size: 12px; color: #b45309; }
+.none { color: var(--subtle); }
+.working { display: inline-flex; align-items: center; gap: 8px; color: var(--success); font-size: 13px; font-weight: 600; }
+.working i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #22c55e33; }
+@container (max-width: 640px) { .time { text-align: right; } }

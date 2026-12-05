@@ -5,13 +5,24 @@ import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
 import { computePayslip, type Payslip } from "./payroll";
 
 export type AttendanceStatus = "on-time" | "late" | "missing" | "day-off" | "leave";
-export type AttendanceRow = { employee: EmployeeDoc; branch?: BranchDoc; checkIn: string | null; checkOut: string | null; status: AttendanceStatus };
+export type AttendanceRow = {
+  employee: EmployeeDoc;
+  branch?: BranchDoc;
+  checkIn: string | null;
+  checkOut: string | null;
+  status: AttendanceStatus;
+  lateMinutes: number; // minutes after SHIFT_START (0 if on time or absent)
+  workedMinutes: number | null; // null until the employee has checked out
+};
+
+const minutesOf = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
 /** One row per active employee for the given YYYY-MM-DD date, plus counts. */
 export async function getAttendance(date: string) {
   const { employees, punches, branches, leaves } = await collections();
   const [staff, rows, branchList, leaveRows] = await Promise.all([
-    employees.find({ active: true }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
+    // Someone who hasn't started yet isn't "missing" on earlier dates.
+    employees.find({ active: true, startDate: { $lte: date } }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     punches.find({ date }).toArray(),
     branches.find().toArray(),
     leaves.find({ status: "approved", startDate: { $lte: date }, endDate: { $gte: date } }, { projection: { employee: 1 } }).toArray(),
@@ -29,6 +40,8 @@ export async function getAttendance(date: string) {
       checkIn: p ? bangkokTime(p.checkIn) : null,
       checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null,
       status,
+      lateMinutes: p ? Math.max(0, minutesOf(bangkokTime(p.checkIn)) - minutesOf(SHIFT_START)) : 0,
+      workedMinutes: p?.checkOut ? Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000)) : null,
     };
   });
   const count = (s: AttendanceStatus) => items.filter((i) => i.status === s).length;
@@ -270,3 +283,12 @@ export const payrollTotals = (rows: PayrollRow[]) => ({
   sso: rows.reduce((s, r) => s + r.slip.sso, 0),
   advances: rows.reduce((s, r) => s + (r.slip.deductions[1]?.amount ?? 0), 0),
 });
+
+export type TrendDay = { date: string; onTime: number; late: number; missing: number; leave: number; dayOff: number; working: number };
+
+/** Attendance summary for the `days` days ending at `endDate` (oldest first). */
+export async function getAttendanceTrend(endDate: string, days = 7): Promise<TrendDay[]> {
+  const dates = Array.from({ length: days }, (_, i) => addDays(endDate, i - (days - 1)));
+  const results = await Promise.all(dates.map((d) => getAttendance(d)));
+  return results.map((r, i) => ({ date: dates[i], onTime: r.summary.onTime, late: r.summary.late, missing: r.summary.missing, leave: r.summary.leave, dayOff: r.summary.dayOff, working: r.working }));
+}

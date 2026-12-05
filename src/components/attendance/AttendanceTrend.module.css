@@ -1,0 +1,15 @@
+.chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 190px; }
+.day { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 4px; height: 100%; padding: 6px 4px; border-radius: 10px; color: inherit; text-decoration: none; }
+.day:hover { background: #f4f5f7; }
+.active, .active:hover { background: var(--brand-soft); }
+.total { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar { display: flex; flex-direction: column; justify-content: flex-end; width: min(100%, 44px); min-height: 4px; align-self: end; overflow: hidden; border-radius: 6px; background: #eceef2; }
+.bar > span { flex-basis: 0; min-height: 3px; }
+.onTime { background: #22c55e; } .late { background: #f59e0b; } .missing { background: #ef4444; }
+.empty { flex: 1; background: #e2e5ea; }
+.name { font-size: 12px; font-weight: 600; }
+.date { font-size: 11px; color: var(--muted); margin-top: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--border); list-style: none; font-size: 13px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+@media (max-width: 560px) { .chart { gap: 4px; height: 170px; } .day { grid-template-rows: 1fr auto; } .total, .date { display: none; } }

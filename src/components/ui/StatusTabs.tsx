@@ -1,7 +1,5 @@
-import Link from "next/link";
-import { cx } from "@/lib/cx";
 import type { LeaveStatus } from "@/lib/config";
-import s from "./StatusTabs.module.css";
+import { Tabs } from "./Tabs";
 
 type Counts = { all: number; pending: number; approved: number; rejected: number };
 const TABS: { key: LeaveStatus | "all"; label: string }[] = [
@@ -11,7 +9,7 @@ const TABS: { key: LeaveStatus | "all"; label: string }[] = [
   { key: "rejected", label: "ไม่อนุมัติ" },
 ];
 
-/** Pending/approved/rejected tabs as plain links so the filter lives in the URL. `keep` carries the other filters over. */
+/** Pending/approved/rejected tabs. `keep` carries the other filters over in the URL. */
 export function StatusTabs({ basePath, active, counts, keep }: { basePath: string; active: LeaveStatus | "all"; counts: Counts; keep: Record<string, string | undefined> }) {
   const href = (key: string) => {
     const p = new URLSearchParams();
@@ -20,13 +18,5 @@ export function StatusTabs({ basePath, active, counts, keep }: { basePath: strin
     const q = p.toString();
     return q ? `${basePath}?${q}` : basePath;
   };
-  return (
-    <nav className={s.tabs} aria-label="สถานะ">
-      {TABS.map((t) => (
-        <Link key={t.key} href={href(t.key)} className={cx(s.tab, active === t.key && s.active)} aria-current={active === t.key ? "page" : undefined}>
-          {t.label}<span className={s.n}>{counts[t.key]}</span>
-        </Link>
-      ))}
-    </nav>
-  );
+  return <Tabs label="สถานะ" active={active} items={TABS.map((t) => ({ ...t, count: counts[t.key], href: href(t.key) }))} />;
 }

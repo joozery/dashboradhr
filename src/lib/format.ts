@@ -37,3 +37,12 @@ export const DAY_NAMES = ["อาทิตย์", "จันทร์", "อั
 export const thaiMonth = (ym: string) =>
   new Date(`${ym}-15T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, month: "long", year: "numeric" });
 export const isMonth = (s: unknown): s is string => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
+/** 510 → "8 ชม. 30 น." */
+export const duration = (minutes: number) => {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return [h && `${h} ชม.`, m && `${m} น.`].filter(Boolean).join(" ") || "0 น.";
+};
+/** "2026-12-05" → "5 ธ.ค." */
+export const shortThaiDate = (date: string) => new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
+export const shortWeekday = (date: string) => new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, weekday: "short" });
