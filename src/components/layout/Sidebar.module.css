@@ -22,6 +22,6 @@
 
 @media (max-width: 560px) {
   .nav { gap: 4px; overflow: visible; }
-  .link { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 12px; text-align: center; }
+  .link { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 11px; text-align: center; }
   .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; line-height: 18px; font-size: 11px; } .active::before { display: none; }
 }

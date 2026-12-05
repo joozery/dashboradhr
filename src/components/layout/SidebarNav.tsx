@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Banknote, CalendarOff, FileText, LayoutDashboard, Users } from "lucide-react";
+import { CalendarCheck, Banknote, CalendarOff, FileText, LayoutDashboard, Settings, Users } from "lucide-react";
 import { cx } from "@/lib/cx";
 import s from "./Sidebar.module.css";
 
@@ -13,6 +13,7 @@ const items = [
   { href: "/leave", label: "ใบลา", icon: CalendarOff },
   { href: "/requests", label: "คำขอ", icon: FileText },
   { href: "/payroll", label: "เงินเดือน", icon: Banknote },
+  { href: "/settings", label: "ตั้งค่า", icon: Settings },
 ];
 
 export function SidebarNav({ pending = {} }: { pending?: Record<string, number> }) {

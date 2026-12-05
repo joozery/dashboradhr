@@ -1,26 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
 import { addEmployee, type AddEmployeeState } from "@/app/(app)/employees/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { DAY_NAMES } from "@/lib/format";
+import { useServerForm } from "@/lib/use-server-form";
 import s from "./AddEmployeeForm.module.css";
 
 const initial: AddEmployeeState = { error: "", saved: 0 };
 
 export function AddEmployeeForm({ branches, onSaved }: { branches: { id: string; name: string }[]; onSaved?: () => void }) {
-  const [state, action, pending] = useActionState(addEmployee, initial);
-  const notified = useRef(0);
-  useEffect(() => {
-    if (state.saved && state.saved !== notified.current) {
-      notified.current = state.saved;
-      onSaved?.();
-    }
-  }, [state.saved, onSaved]);
+  const { state, pending, formProps } = useServerForm(addEmployee, initial, onSaved);
 
   return (
-    <form action={action} className={s.form}>
+    <form {...formProps} className={s.form}>
       <Field label="รหัสพนักงาน"><Input name="code" placeholder="EMP007" required /></Field>
       <Field label="คำนำหน้า"><Select name="prefix"><option>นาย</option><option>นางสาว</option><option>นาง</option></Select></Field>
       <Field label="ชื่อ"><Input name="firstName" required /></Field>

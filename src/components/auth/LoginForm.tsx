@@ -1,15 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition, type FormEvent } from "react";
 import { login } from "@/app/login/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import s from "./LoginForm.module.css";
 
 export function LoginForm() {
-  const [error, action, pending] = useActionState(login, "");
+  const [error, dispatch] = useActionState(login, "");
+  const [pending, start] = useTransition();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); // a plain form action would clear the username after a failed attempt
+    const data = new FormData(e.currentTarget);
+    start(() => dispatch(data));
+  };
   return (
-    <form action={action} className={s.form}>
+    <form onSubmit={onSubmit} className={s.form}>
       <div>
         <h1 className={s.title}>เข้าสู่ระบบ</h1>
         <p className="muted">สำหรับฝ่ายบุคคลและผู้บริหาร</p>

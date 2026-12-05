@@ -1,0 +1,4 @@
+.sections { display: grid; gap: 32px; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.title { margin-bottom: 2px; font-size: 18px; font-weight: 700; }
+@media (max-width: 640px) { .head > :last-child { width: 100%; } .head > :last-child button { width: 100%; } }

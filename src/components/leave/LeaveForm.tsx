@@ -1,26 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
 import { createLeave, type CreateLeaveState } from "@/app/(app)/leave/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { LEAVE_TYPES } from "@/lib/config";
+import { useServerForm } from "@/lib/use-server-form";
 import s from "./LeaveForm.module.css";
 
 const initial: CreateLeaveState = { error: "", saved: 0 };
 
 export function LeaveForm({ employees, onSaved }: { employees: { id: string; label: string }[]; onSaved?: () => void }) {
-  const [state, action, pending] = useActionState(createLeave, initial);
-  const notified = useRef(0);
-  useEffect(() => {
-    if (state.saved && state.saved !== notified.current) {
-      notified.current = state.saved;
-      onSaved?.();
-    }
-  }, [state.saved, onSaved]);
+  const { state, pending, formProps } = useServerForm(createLeave, initial, onSaved);
 
   return (
-    <form action={action} className={s.form}>
+    <form {...formProps} className={s.form}>
       <Field label="พนักงาน" className={s.full}>
         <Select name="employee" required defaultValue="">
           <option value="" disabled>เลือกพนักงาน</option>

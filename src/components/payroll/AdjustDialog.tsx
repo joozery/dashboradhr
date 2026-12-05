@@ -1,32 +1,27 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { saveAdjustment, type AdjustState } from "@/app/(app)/payroll/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import type { PayrollRow } from "@/lib/queries";
+import { useServerForm } from "@/lib/use-server-form";
 import s from "@/components/leave/LeaveForm.module.css";
 
 const initial: AdjustState = { error: "", saved: 0 };
 
 export function AdjustDialog({ row, month }: { row: PayrollRow; month: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(saveAdjustment, initial);
-  const notified = useRef(0);
-  useEffect(() => {
-    if (state.saved && state.saved !== notified.current) {
-      notified.current = state.saved;
-      setOpen(false);
-    }
-  }, [state.saved]);
+  const close = useCallback(() => setOpen(false), []);
+  const { state, pending, formProps } = useServerForm(saveAdjustment, initial, close);
 
   const a = row.adjustment;
   return (
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>ปรับปรุง</Button>
       <Modal open={open} onClose={() => setOpen(false)} title={`ปรับปรุงรายการ · ${row.name}`}>
-        <form action={action} className={s.form}>
+        <form {...formProps} className={s.form}>
           <input type="hidden" name="month" value={month} />
           <input type="hidden" name="employee" value={row.employeeId} />
           <Field label="ค่าคอมมิชชั่น (บาท)"><Input type="number" name="commission" min={0} step="0.01" defaultValue={a?.commission ?? 0} /></Field>
