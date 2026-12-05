@@ -6,10 +6,10 @@ import { DeleteUserButton } from "./DeleteUserButton";
 import { UserDialog, type UserRow } from "./UserDialog";
 import s from "./Settings.module.css";
 
-export function UserTable({ users }: { users: UserRow[] }) {
+export function UserTable({ users, canEdit }: { users: UserRow[]; canEdit: boolean }) {
   return (
     <Table>
-      <thead><tr><th>ผู้ใช้</th><th>บทบาท</th><th /></tr></thead>
+      <thead><tr><th>ผู้ใช้</th><th>บทบาท</th>{canEdit && <th />}</tr></thead>
       <tbody>
         {users.map((u) => (
           <tr key={u.id}>
@@ -20,7 +20,7 @@ export function UserTable({ users }: { users: UserRow[] }) {
               </div>
             </td>
             <td data-label="บทบาท"><Badge tone={u.role === "hr" ? "info" : "warning"}>{ROLE_LABEL[u.role]}</Badge></td>
-            <td><div className={s.actions}><UserDialog user={u} />{!u.isSelf && <DeleteUserButton id={u.id} name={u.name} />}</div></td>
+            {canEdit && <td><div className={s.actions}><UserDialog user={u} />{!u.isSelf && <DeleteUserButton id={u.id} name={u.name} />}</div></td>}
           </tr>
         ))}
       </tbody>

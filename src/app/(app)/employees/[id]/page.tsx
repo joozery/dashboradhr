@@ -15,7 +15,7 @@ import { LEAVE_TYPES } from "@/lib/config";
 import { collections } from "@/lib/db";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
-import { formatIdCard, maskAccount, maskIdCard } from "@/lib/thai-id";
+import { formatIdCard } from "@/lib/thai-id";
 import s from "./profile.module.css";
 
 export default async function EmployeeProfilePage({ params }: PageProps<"/employees/[id]">) {
@@ -28,9 +28,8 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const isHr = user.role === "hr";
   const branches = isHr ? (await (await collections()).branches.find().sort({ _id: 1 }).toArray()).map((b) => ({ id: b._id, name: b.name })) : [];
 
-  // National ID and bank account are shown in full to HR only; everyone else gets them masked.
-  const idCard = isHr ? formatIdCard(e.idCard) : maskIdCard(e.idCard);
-  const bank = e.bankAccount ? (isHr ? `${e.bankName ?? ""} ${e.bankAccount}`.trim() : maskAccount(e.bankName, e.bankAccount)) : "–";
+  const idCard = formatIdCard(e.idCard);
+  const bank = e.bankAccount ? `${e.bankName ?? ""} ${e.bankAccount}`.trim() : "–";
 
   return (
     <>
