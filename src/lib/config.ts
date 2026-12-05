@@ -2,6 +2,7 @@ export const SHIFT_START = "08:30"; // check-ins after this count as late
 export const TIME_ZONE = "Asia/Bangkok";
 export const SESSION_TTL = 60 * 60 * 8;
 export const SESSION_COOKIE = "hr_dashboard_session";
+export const SIDEBAR_COOKIE = "sidebar"; // "collapsed" | "open"
 
 export type Role = "hr" | "executive";
 /** Roles allowed to change data (add/edit/approve/close). Executives have the same rights as HR. */

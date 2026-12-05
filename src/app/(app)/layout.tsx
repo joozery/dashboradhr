@@ -1,18 +1,21 @@
+import { cookies } from "next/headers";
+import { AppShell } from "@/components/layout/AppShell";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { requireUser } from "@/lib/auth";
+import { SIDEBAR_COOKIE } from "@/lib/config";
 import { getPendingLeaveCount, getPendingRequestCount } from "@/lib/queries";
 import s from "./shell.module.css";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const [user, leave, requests] = await Promise.all([requireUser(), getPendingLeaveCount(), getPendingRequestCount()]);
+  const [user, leave, requests, jar] = await Promise.all([requireUser(), getPendingLeaveCount(), getPendingRequestCount(), cookies()]);
   return (
-    <div className={s.shell}>
+    <AppShell initialCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "collapsed"}>
       <Sidebar pending={{ "/leave": leave, "/requests": requests }} />
       <div className={s.column}>
         <Header user={user} />
         <main className={s.main}>{children}</main>
       </div>
-    </div>
+    </AppShell>
   );
 }

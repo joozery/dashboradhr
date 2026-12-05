@@ -1,0 +1,2 @@
+.shell { display: flex; min-height: 100dvh; }
+@media (max-width: 900px) { .shell { flex-direction: column; } }

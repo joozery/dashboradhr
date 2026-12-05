@@ -1,6 +1,7 @@
-.sidebar { position: sticky; top: 0; height: 100dvh; width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--ink); color: #fff; }
+.sidebar { transition: width 0.2s ease, padding 0.2s ease; position: sticky; top: 0; height: 100dvh; width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--ink); color: #fff; }
 .brand { padding: 0 8px 22px; border-bottom: 1px solid #23262d; margin-bottom: 18px; }
 .brand img { display: block; max-width: 100%; height: auto; }
+.logoMark { display: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--brand); color: var(--ink); font-size: 17px; font-weight: 800; font-style: italic; letter-spacing: -0.04em; }
 .product { display: block; margin-top: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8b93a1; }
 .nav { display: grid; gap: 2px; }
 .navLabel { padding: 0 12px 6px; font-size: 11px; letter-spacing: 0.08em; color: #6b7280; }
@@ -24,4 +25,18 @@
   .nav { gap: 4px; overflow: visible; }
   .link { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 11px; text-align: center; }
   .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; line-height: 18px; font-size: 11px; } .active::before { display: none; }
+}
+
+/* Collapsed (desktop only): icon rail. Mobile keeps the top bar. */
+@media (min-width: 901px) {
+  :global([data-sidebar="collapsed"]) .sidebar { width: 76px; padding-inline: 12px; }
+  :global([data-sidebar="collapsed"]) .brand { padding-inline: 0; display: grid; justify-items: center; }
+  :global([data-sidebar="collapsed"]) .logoFull,
+  :global([data-sidebar="collapsed"]) .product,
+  :global([data-sidebar="collapsed"]) .navLabel { display: none; }
+  :global([data-sidebar="collapsed"]) .logoMark { display: grid; }
+  :global([data-sidebar="collapsed"]) .link { justify-content: center; padding: 11px 0; }
+  :global([data-sidebar="collapsed"]) .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :global([data-sidebar="collapsed"]) .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+  :global([data-sidebar="collapsed"]) .active::before { left: -12px; }
 }

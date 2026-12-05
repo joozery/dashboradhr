@@ -24,9 +24,9 @@ export function SidebarNav({ pending = {} }: { pending?: Record<string, number> 
       {items.map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
-          <Link key={href} href={href} className={cx(s.link, active && s.active)} aria-current={active ? "page" : undefined}>
+          <Link key={href} href={href} className={cx(s.link, active && s.active)} title={label} aria-current={active ? "page" : undefined}>
             <Icon size={18} />
-            {label}
+            <span className={s.text}>{label}</span>
             {(pending[href] ?? 0) > 0 && <span className={s.count} aria-label={`รออนุมัติ ${pending[href]} รายการ`}>{pending[href]}</span>}
           </Link>
         );
