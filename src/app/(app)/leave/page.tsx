@@ -1,5 +1,6 @@
 import { CalendarCheck, CalendarClock, CalendarOff, Hourglass } from "lucide-react";
-import { AddLeaveDialog } from "@/components/leave/AddLeaveDialog";
+import { Plus } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
 import { LeaveFilters } from "@/components/leave/LeaveFilters";
 import { LeaveTable } from "@/components/leave/LeaveTable";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -8,7 +9,6 @@ import { StatusTabs } from "@/components/ui/StatusTabs";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { isLeaveType, type LeaveStatus, canManage } from "@/lib/config";
-import { collections } from "@/lib/db";
 import { getLeaves, getLeaveStats } from "@/lib/queries";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -23,18 +23,14 @@ export default async function LeavePage({ searchParams }: PageProps<"/leave">) {
   const filter = { status: isStatus(status) ? status : undefined, type: isLeaveType(type) ? type : undefined, q };
 
   const isHr = canManage(user.role);
-  const [{ rows, counts }, stats, staff] = await Promise.all([
-    getLeaves(filter),
-    getLeaveStats(),
-    isHr ? collections().then(({ employees }) => employees.find({ active: true }, { projection: { _id: 1, code: 1, prefix: 1, firstName: 1, lastName: 1 } }).sort({ code: 1 }).toArray()) : Promise.resolve([]),
-  ]);
+  const [{ rows, counts }, stats] = await Promise.all([getLeaves(filter), getLeaveStats()]);
 
   return (
     <>
       <PageHeader
         title="ใบลา"
         description={isHr ? "อนุมัติและติดตามการลาของพนักงานทุกสาขา" : "การลาของพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
-        actions={isHr ? <AddLeaveDialog employees={staff.map((e) => ({ id: e._id, label: `${e.code} · ${e.prefix}${e.firstName} ${e.lastName}` }))} /> : undefined}
+        actions={isHr ? <ButtonLink href="/leave/new" variant="primary"><Plus size={16} />บันทึกใบลา</ButtonLink> : undefined}
       />
       <StatGrid>
         <StatCard icon={Hourglass} tone="warning" label="รออนุมัติ" value={stats.pending} hint="ใบลาที่รอการตัดสินใจ" />

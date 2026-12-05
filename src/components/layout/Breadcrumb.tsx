@@ -8,10 +8,14 @@ import s from "./Header.module.css";
 const SECTIONS: Record<string, string> = { employees: "พนักงาน", attendance: "การลงเวลา", leave: "ใบลา", requests: "คำขอ", payroll: "เงินเดือน", settings: "ตั้งค่า" };
 
 export function Breadcrumb() {
-  const [section, detail] = usePathname().split("/").filter(Boolean);
+  const [section, detail, action] = usePathname().split("/").filter(Boolean);
   const crumbs = [{ label: "ภาพรวม", href: "/" }];
   if (section && SECTIONS[section]) crumbs.push({ label: SECTIONS[section], href: `/${section}` });
-  if (detail) crumbs.push({ label: "รายละเอียด", href: "" });
+  if (detail === "new") crumbs.push({ label: "เพิ่มใหม่", href: "" });
+  else if (detail) {
+    crumbs.push({ label: "รายละเอียด", href: action ? `/${section}/${detail}` : "" });
+    if (action === "edit") crumbs.push({ label: "แก้ไข", href: "" });
+  }
 
   return (
     <nav aria-label="เส้นทางหน้า" className={s.crumbs}>

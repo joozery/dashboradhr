@@ -1,7 +1,8 @@
 "use client";
 
 import { createLeave, type CreateLeaveState } from "@/app/(app)/leave/actions";
-import { Button } from "@/components/ui/Button";
+import { useRouter } from "next/navigation";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { LEAVE_TYPES } from "@/lib/config";
 import { useServerForm } from "@/lib/use-server-form";
@@ -9,8 +10,9 @@ import s from "./LeaveForm.module.css";
 
 const initial: CreateLeaveState = { error: "", saved: 0 };
 
-export function LeaveForm({ employees, onSaved }: { employees: { id: string; label: string }[]; onSaved?: () => void }) {
-  const { state, pending, formProps } = useServerForm(createLeave, initial, onSaved);
+export function LeaveForm({ employees, successHref, cancelHref }: { employees: { id: string; label: string }[]; successHref: string; cancelHref: string }) {
+  const router = useRouter();
+  const { state, pending, formProps } = useServerForm(createLeave, initial, () => router.push(successHref));
 
   return (
     <form {...formProps} className={s.form}>
@@ -32,6 +34,7 @@ export function LeaveForm({ employees, onSaved }: { employees: { id: string; lab
       <p className={`${s.full} muted`} style={{ fontSize: 13 }}>จำนวนวันลาคำนวณให้อัตโนมัติ โดยไม่นับวันหยุดประจำสัปดาห์ของพนักงาน</p>
       <div className={`${s.full} ${s.footer}`}>
         {state.error && <p className={s.error} role="alert">{state.error}</p>}
+        <ButtonLink href={cancelHref} variant="ghost">ยกเลิก</ButtonLink>
         <Button disabled={pending}>{pending ? "กำลังบันทึก…" : "บันทึกใบลา"}</Button>
       </div>
     </form>

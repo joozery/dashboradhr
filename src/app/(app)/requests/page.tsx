@@ -1,5 +1,6 @@
 import { Banknote, FileText, Hourglass, Wallet } from "lucide-react";
-import { AddRequestDialog } from "@/components/requests/AddRequestDialog";
+import { Plus } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
 import { RequestFilters } from "@/components/requests/RequestFilters";
 import { RequestTable } from "@/components/requests/RequestTable";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -8,7 +9,6 @@ import { StatGrid } from "@/components/ui/StatGrid";
 import { StatusTabs } from "@/components/ui/StatusTabs";
 import { requireUser } from "@/lib/auth";
 import { isRequestKind, type LeaveStatus, canManage } from "@/lib/config";
-import { collections } from "@/lib/db";
 import { baht } from "@/lib/format";
 import { getRequests, getRequestStats } from "@/lib/queries";
 
@@ -24,18 +24,14 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   const filter = { status: isStatus(status) ? status : undefined, kind: isRequestKind(kind) ? kind : undefined, q };
 
   const isHr = canManage(user.role);
-  const [{ rows, counts }, stats, staff] = await Promise.all([
-    getRequests(filter),
-    getRequestStats(),
-    isHr ? collections().then(({ employees }) => employees.find({ active: true }, { projection: { _id: 1, code: 1, prefix: 1, firstName: 1, lastName: 1 } }).sort({ code: 1 }).toArray()) : Promise.resolve([]),
-  ]);
+  const [{ rows, counts }, stats] = await Promise.all([getRequests(filter), getRequestStats()]);
 
   return (
     <>
       <PageHeader
         title="คำขอ"
         description={isHr ? "เบิกเงินล่วงหน้า สลิปย้อนหลัง และหนังสือรับรอง" : "คำขอของพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
-        actions={isHr ? <AddRequestDialog employees={staff.map((e) => ({ id: e._id, label: `${e.code} · ${e.prefix}${e.firstName} ${e.lastName}` }))} /> : undefined}
+        actions={isHr ? <ButtonLink href="/requests/new" variant="primary"><Plus size={16} />บันทึกคำขอ</ButtonLink> : undefined}
       />
       <StatGrid>
         <StatCard icon={Hourglass} tone="warning" label="รออนุมัติ" value={stats.pending} hint="คำขอทุกประเภท" />

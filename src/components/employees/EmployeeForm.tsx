@@ -1,9 +1,10 @@
 "use client";
 
 import { Dices } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { createEmployee, updateEmployee, type EmployeeFormState } from "@/app/(app)/employees/actions";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { BANKS } from "@/lib/config";
 import { DAY_NAMES } from "@/lib/format";
@@ -19,8 +20,9 @@ export type EmployeeFormValues = {
 };
 
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
-export function EmployeeForm({ branches, values, onSaved }: { branches: { id: string; name: string }[]; values?: EmployeeFormValues; onSaved?: () => void }) {
-  const { state, pending, formProps } = useServerForm(values ? updateEmployee : createEmployee, initial, onSaved);
+export function EmployeeForm({ branches, values, successHref, cancelHref }: { branches: { id: string; name: string }[]; values?: EmployeeFormValues; successHref: string; cancelHref: string }) {
+  const router = useRouter();
+  const { state, pending, formProps } = useServerForm(values ? updateEmployee : createEmployee, initial, () => router.push(successHref));
   const passwordRef = useRef<HTMLInputElement>(null);
   const v = values;
 
@@ -70,6 +72,7 @@ export function EmployeeForm({ branches, values, onSaved }: { branches: { id: st
 
       <div className={s.footer}>
         {state.error && <p className={s.error} role="alert">{state.error}</p>}
+        <ButtonLink href={cancelHref} variant="ghost">ยกเลิก</ButtonLink>
         <Button disabled={pending}>{pending ? "กำลังบันทึก…" : v ? "บันทึกการแก้ไข" : "เพิ่มพนักงาน"}</Button>
       </div>
     </form>

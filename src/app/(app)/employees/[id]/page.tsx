@@ -1,7 +1,6 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
-import { EditEmployeeDialog } from "@/components/employees/EditEmployeeDialog";
 import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { Avatar } from "@/components/ui/Avatar";
@@ -12,7 +11,6 @@ import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
 import { requireUser } from "@/lib/auth";
 import { LEAVE_TYPES, canManage } from "@/lib/config";
-import { collections } from "@/lib/db";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
 import { formatIdCard } from "@/lib/thai-id";
@@ -26,7 +24,6 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const { employee: e, branch, history, hasPassword } = profile;
   const usage = await getLeaveUsage(e._id);
   const isHr = canManage(user.role);
-  const branches = isHr ? (await (await collections()).branches.find().sort({ _id: 1 }).toArray()).map((b) => ({ id: b._id, name: b.name })) : [];
 
   const idCard = formatIdCard(e.idCard);
   const bank = e.bankAccount ? `${e.bankName ?? ""} ${e.bankAccount}`.trim() : "–";
@@ -43,11 +40,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         {e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}
         {isHr && (
           <div className={s.action}>
-            <EditEmployeeDialog branches={branches} values={{
-              id: e._id, code: e.code, prefix: e.prefix, firstName: e.firstName, lastName: e.lastName, nickname: e.nickname, phone: e.phone, idCard: e.idCard ?? "",
-              position: e.position, branchId: e.branchId, startDate: e.startDate, dayOff: e.dayOff, salary: e.salary, positionAllowance: e.positionAllowance,
-              bankName: e.bankName ?? "", bankAccount: e.bankAccount ?? "",
-            }} />
+            <ButtonLink href={`/employees/${e._id}/edit`} variant="secondary"><Pencil size={16} />แก้ไขข้อมูล</ButtonLink>
             <ResetPasswordDialog id={e._id} code={e.code} name={`${e.firstName} ${e.lastName}`} />
             <ToggleActiveButton id={e._id} active={e.active} />
           </div>

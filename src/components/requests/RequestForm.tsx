@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { createRequest, type CreateRequestState } from "@/app/(app)/requests/actions";
-import { Button } from "@/components/ui/Button";
+import { useRouter } from "next/navigation";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { CERT_KINDS, REQUEST_KINDS, type RequestKind } from "@/lib/config";
 import { useServerForm } from "@/lib/use-server-form";
@@ -10,8 +11,9 @@ import s from "@/components/leave/LeaveForm.module.css";
 
 const initial: CreateRequestState = { error: "", saved: 0 };
 
-export function RequestForm({ employees, onSaved }: { employees: { id: string; label: string }[]; onSaved?: () => void }) {
-  const { state, pending, formProps } = useServerForm(createRequest, initial, onSaved);
+export function RequestForm({ employees, successHref, cancelHref }: { employees: { id: string; label: string }[]; successHref: string; cancelHref: string }) {
+  const router = useRouter();
+  const { state, pending, formProps } = useServerForm(createRequest, initial, () => router.push(successHref));
   const [kind, setKind] = useState<RequestKind>("advance");
 
   return (
@@ -45,6 +47,7 @@ export function RequestForm({ employees, onSaved }: { employees: { id: string; l
       </label>
       <div className={`${s.full} ${s.footer}`}>
         {state.error && <p className={s.error} role="alert">{state.error}</p>}
+        <ButtonLink href={cancelHref} variant="ghost">ยกเลิก</ButtonLink>
         <Button disabled={pending}>{pending ? "กำลังบันทึก…" : "บันทึกคำขอ"}</Button>
       </div>
     </form>
