@@ -1,0 +1,123 @@
+{
+ "branches": [
+  {
+   "id": "b1",
+   "name": "สาขา 1 ลาดพร้าว",
+   "commissionRate": 0.02
+  },
+  {
+   "id": "b2",
+   "name": "สาขา 2 บางนา",
+   "commissionRate": 0.02
+  },
+  {
+   "id": "b3",
+   "name": "สาขา 3 รังสิต",
+   "commissionRate": 0.025
+  }
+ ],
+ "employees": [
+  {
+   "id": "e1",
+   "code": "EMP001",
+   "prefix": "นาย",
+   "firstName": "กิตติกร",
+   "lastName": "องกรจิต",
+   "nickname": "ชาย",
+   "position": "พนักงานขาย",
+   "branchId": "b1",
+   "startDate": "2023-04-01",
+   "salary": 15000,
+   "positionAllowance": 0,
+   "phone": "08x-xxx-1001",
+   "idCardMasked": "1-xxxx-xxxxx-01-1",
+   "bank": "กสิกรไทย xxx-x-x1001-x",
+   "dayOff": 1
+  },
+  {
+   "id": "e2",
+   "code": "EMP002",
+   "prefix": "นางสาว",
+   "firstName": "สุดารัตน์",
+   "lastName": "แสงทอง",
+   "nickname": "ดา",
+   "position": "หัวหน้าสาขา",
+   "branchId": "b1",
+   "startDate": "2021-08-16",
+   "salary": 20000,
+   "positionAllowance": 3000,
+   "phone": "08x-xxx-1002",
+   "idCardMasked": "1-xxxx-xxxxx-02-2",
+   "bank": "ไทยพาณิชย์ xxx-x-x1002-x",
+   "dayOff": 3
+  },
+  {
+   "id": "e3",
+   "code": "EMP003",
+   "prefix": "นาย",
+   "firstName": "ธนพล",
+   "lastName": "ศรีสุข",
+   "nickname": "ต้น",
+   "position": "พนักงานขาย",
+   "branchId": "b2",
+   "startDate": "2024-02-01",
+   "salary": 14000,
+   "positionAllowance": 0,
+   "phone": "08x-xxx-1003",
+   "idCardMasked": "1-xxxx-xxxxx-03-3",
+   "bank": "กรุงเทพ xxx-x-x1003-x",
+   "dayOff": 2
+  },
+  {
+   "id": "e4",
+   "code": "EMP004",
+   "prefix": "นาง",
+   "firstName": "กมลวรรณ",
+   "lastName": "มีสุข",
+   "nickname": "แก้ม",
+   "position": "หัวหน้าสาขา",
+   "branchId": "b2",
+   "startDate": "2020-11-01",
+   "salary": 22000,
+   "positionAllowance": 3000,
+   "phone": "08x-xxx-1004",
+   "idCardMasked": "1-xxxx-xxxxx-04-4",
+   "bank": "กสิกรไทย xxx-x-x1004-x",
+   "dayOff": 4
+  },
+  {
+   "id": "e5",
+   "code": "EMP005",
+   "prefix": "นาย",
+   "firstName": "วีรยุทธ",
+   "lastName": "ทองดี",
+   "nickname": "วี",
+   "position": "พนักงานขาย",
+   "branchId": "b3",
+   "startDate": "2025-06-15",
+   "salary": 13500,
+   "positionAllowance": 0,
+   "phone": "08x-xxx-1005",
+   "idCardMasked": "1-xxxx-xxxxx-05-5",
+   "bank": "กรุงไทย xxx-x-x1005-x",
+   "dayOff": 1
+  },
+  {
+   "id": "e6",
+   "code": "EMP006",
+   "prefix": "นางสาว",
+   "firstName": "ปิยะนุช",
+   "lastName": "รักงาน",
+   "nickname": "นุช",
+   "position": "หัวหน้าสาขา",
+   "branchId": "b3",
+   "startDate": "2022-01-10",
+   "salary": 19000,
+   "positionAllowance": 2500,
+   "phone": "08x-xxx-1006",
+   "idCardMasked": "1-xxxx-xxxxx-06-6",
+   "bank": "ไทยพาณิชย์ xxx-x-x1006-x",
+   "dayOff": 5
+  }
+ ]
+}
