@@ -18,10 +18,10 @@ export function AttendanceTable({ rows }: { rows: AttendanceRow[] }) {
                 <div><div style={{ fontWeight: 600 }}>{e.prefix}{e.firstName} {e.lastName}</div><div className="muted" style={{ fontSize: 12 }}>{e.code}</div></div>
               </div>
             </td>
-            <td>{branch?.name}</td>
-            <td>{checkIn ?? "–"}</td>
-            <td>{checkOut ?? "–"}</td>
-            <td><StatusBadge status={status} /></td>
+            <td data-label="สาขา">{branch?.name}</td>
+            <td data-label="เข้างาน">{checkIn ?? "–"}</td>
+            <td data-label="ออกงาน">{checkOut ?? "–"}</td>
+            <td data-label="สถานะ"><StatusBadge status={status} /></td>
           </tr>
         ))}
       </tbody>

@@ -13,7 +13,7 @@ export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[
   return (
     <Table>
       <thead>
-        <tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>สาขา</th><th>อายุงาน</th><th className="num">เงินเดือน</th><th>สถานะ</th><th /></tr>
+        <tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>สาขา</th><th data-priority="low">อายุงาน</th><th className="num">เงินเดือน</th><th>สถานะ</th><th /></tr>
       </thead>
       <tbody>
         {employees.map((e) => (
@@ -27,15 +27,17 @@ export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[
                 </span>
               </Link>
             </td>
-            <td>{e.position}</td>
-            <td><span className={s.branch}>{branches.find((b) => b._id === e.branchId)?.name}</span></td>
-            <td>
-              {tenure(e.startDate)}
-              <span className={s.code}>เริ่ม {e.startDate}</span>
+            <td data-label="ตำแหน่ง">{e.position}</td>
+            <td data-label="สาขา"><span className={s.branch}>{branches.find((b) => b._id === e.branchId)?.name}</span></td>
+            <td data-label="อายุงาน" data-priority="low">
+              <div className={s.stack}>
+                {tenure(e.startDate)}
+                <span className={s.code}>เริ่ม {e.startDate}</span>
+              </div>
             </td>
-            <td className="num">฿{baht(e.salary + e.positionAllowance)}</td>
-            <td>{e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}</td>
-            <td className={s.go}><Link href={`/employees/${e._id}`} aria-label={`ดูรายละเอียด ${e.firstName}`}><ChevronRight size={18} /></Link></td>
+            <td className="num" data-label="เงินเดือน">฿{baht(e.salary + e.positionAllowance)}</td>
+            <td data-label="สถานะ">{e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}</td>
+            <td className={s.go} data-stack="hide"><Link href={`/employees/${e._id}`} aria-label={`ดูรายละเอียด ${e.firstName}`}><ChevronRight size={18} /></Link></td>
           </tr>
         ))}
       </tbody>

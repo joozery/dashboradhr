@@ -60,10 +60,10 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         <tbody>
           {history.map((h) => (
             <tr key={h.date}>
-              <td>{h.date}</td>
-              <td>{h.checkIn ?? "–"}</td>
-              <td>{h.checkOut ?? "–"}</td>
-              <td><StatusBadge status={h.status} /></td>
+              <td><strong>{h.date}</strong></td>
+              <td data-label="เข้างาน">{h.checkIn ?? "–"}</td>
+              <td data-label="ออกงาน">{h.checkOut ?? "–"}</td>
+              <td data-label="สถานะ"><StatusBadge status={h.status} /></td>
             </tr>
           ))}
         </tbody>

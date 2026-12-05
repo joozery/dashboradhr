@@ -1,4 +1,6 @@
-.card { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; }
+.card { container-type: inline-size; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.inner { display: flex; gap: 14px; align-items: flex-start; padding: 18px; }
+.text { min-width: 0; }
 .icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; }
 .neutral { background: #eef0f3; color: var(--text); }
 .brand { background: var(--brand); color: var(--ink); }
@@ -8,3 +10,10 @@
 .label { font-size: 13px; color: var(--muted); }
 .value { font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .hint { font-size: 12px; color: var(--subtle); margin-top: 2px; }
+
+/* Narrow card: stack the icon above the text */
+@container (max-width: 210px) {
+  .inner { flex-direction: column; gap: 10px; padding: 14px; }
+  .icon { width: 36px; height: 36px; }
+  .value { font-size: 22px; }
+}

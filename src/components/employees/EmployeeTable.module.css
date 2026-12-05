@@ -8,3 +8,5 @@
 .go { width: 40px; text-align: right; }
 .go a { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--subtle); }
 .go a:hover { background: #eef0f3; color: var(--text); }
+.stack { text-align: left; }
+@container (max-width: 640px) { .stack { text-align: right; } }
