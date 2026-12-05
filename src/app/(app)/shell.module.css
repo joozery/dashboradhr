@@ -1,0 +1,3 @@
+.shell { display: flex; min-height: 100dvh; }
+.main { flex: 1; min-width: 0; padding: 32px; max-width: 1280px; }
+@media (max-width: 900px) { .shell { flex-direction: column; } .main { padding: 20px 16px; } }

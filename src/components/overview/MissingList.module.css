@@ -1,0 +1,4 @@
+.list { display: grid; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.list li:last-child { border-bottom: 0; }
+.branch { margin-left: auto; color: var(--muted); font-size: 13px; }

@@ -1,54 +1,35 @@
+import { Clock, UserCheck, Users, Wallet } from "lucide-react";
+import { AttendanceToday } from "@/components/overview/AttendanceToday";
+import { BranchHeadcount } from "@/components/overview/BranchHeadcount";
+import { MissingList } from "@/components/overview/MissingList";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
 import { requireUser } from "@/lib/auth";
 import { SHIFT_START } from "@/lib/config";
-import { collections } from "@/lib/db";
-import { bangkokDate, bangkokTime, baht, weekday } from "@/lib/format";
+import { bangkokDate, baht, thaiDate } from "@/lib/format";
+import { getAttendance, getHeadcountByBranch } from "@/lib/queries";
+import s from "./overview.module.css";
 
 export default async function OverviewPage() {
-  await requireUser();
-  const { employees, branches, punches } = await collections();
+  const user = await requireUser();
   const today = bangkokDate();
-  const [staff, branchList, todays] = await Promise.all([
-    employees.find({ active: true }).toArray(),
-    branches.find().sort({ _id: 1 }).toArray(),
-    punches.find({ date: today }).toArray(),
-  ]);
-
-  const dow = weekday(today);
-  const working = staff.filter((e) => e.dayOff !== dow);
-  const checkedIn = new Set(todays.map((p) => p.employee));
-  const late = todays.filter((p) => bangkokTime(p.checkIn) > SHIFT_START).length;
-  const missing = working.filter((e) => !checkedIn.has(e._id));
-  const payroll = staff.reduce((sum, e) => sum + e.salary + e.positionAllowance, 0);
+  const [attendance, headcount] = await Promise.all([getAttendance(today), getHeadcountByBranch()]);
+  const { summary, working } = attendance;
+  const checkedIn = summary.onTime + summary.late;
 
   return (
     <>
-      <h1>ภาพรวม</h1>
-      <p className="muted">ข้อมูล ณ วันที่ {today}</p>
-      <div className="cards">
-        <div className="card accent"><div className="num">{staff.length}</div><div className="label">พนักงานทั้งหมด</div></div>
-        <div className="card"><div className="num">{todays.length}/{working.length}</div><div className="label">ลงเวลาเข้างานวันนี้ (ไม่นับวันหยุด)</div></div>
-        <div className="card"><div className="num">{late}</div><div className="label">มาสาย (หลัง {SHIFT_START})</div></div>
-        <div className="card"><div className="num">฿{baht(payroll)}</div><div className="label">ฐานเงินเดือนรวม/เดือน</div></div>
+      <PageHeader title={`สวัสดี ${user.name}`} description={`ภาพรวมประจำวัน · ${thaiDate(today)}`} />
+      <div className={s.stats}>
+        <StatCard icon={Users} tone="brand" label="พนักงานทั้งหมด" value={headcount.total} hint="ที่ยังทำงานอยู่" />
+        <StatCard icon={UserCheck} tone="success" label="ลงเวลาแล้ววันนี้" value={`${checkedIn}/${working}`} hint="ไม่นับพนักงานที่หยุด" />
+        <StatCard icon={Clock} tone="warning" label="มาสาย" value={summary.late} hint={`เข้างานหลัง ${SHIFT_START}`} />
+        <StatCard icon={Wallet} label="ฐานเงินเดือนรวม" value={`฿${baht(headcount.payroll)}`} hint="ต่อเดือน (รวมเงินประจำตำแหน่ง)" />
       </div>
-      <div className="grid2">
-        <section className="panel">
-          <h2>ยังไม่ลงเวลาวันนี้</h2>
-          {missing.length === 0 ? <p className="muted">ลงเวลาครบทุกคนแล้ว</p> : (
-            <table><tbody>
-              {missing.map((e) => (
-                <tr key={e._id}><td>{e.prefix}{e.firstName} {e.lastName}</td><td className="muted">{branchList.find((b) => b._id === e.branchId)?.name}</td></tr>
-              ))}
-            </tbody></table>
-          )}
-        </section>
-        <section className="panel">
-          <h2>พนักงานแยกตามสาขา</h2>
-          <table><tbody>
-            {branchList.map((b) => (
-              <tr key={b._id}><td>{b.name}</td><td>{staff.filter((e) => e.branchId === b._id).length} คน</td></tr>
-            ))}
-          </tbody></table>
-        </section>
+      <div className={s.grid}>
+        <AttendanceToday summary={summary} working={working} />
+        <BranchHeadcount branches={headcount.branches} />
+        <MissingList rows={attendance.items.filter((i) => i.status === "missing")} />
       </div>
     </>
   );

@@ -1,0 +1,4 @@
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 20px; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.title { font-size: 16px; font-weight: 600; }
+.desc { margin-top: 2px; font-size: 13px; color: var(--muted); }

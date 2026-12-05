@@ -1,0 +1,7 @@
+.page { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100dvh; }
+.brandPanel { display: flex; flex-direction: column; justify-content: space-between; padding: 48px; background: radial-gradient(circle at 15% 100%, #3a3200 0%, transparent 55%), var(--ink); color: #fff; }
+.brandPanel img { max-width: 100%; height: auto; }
+.headline { font-size: 40px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+.sub { margin-top: 14px; max-width: 420px; color: #aab0bc; font-size: 16px; }
+.formPanel { display: grid; place-items: center; padding: 32px; background: var(--surface); }
+@media (max-width: 860px) { .page { grid-template-columns: 1fr; } .brandPanel { padding: 28px; gap: 28px; } .headline { font-size: 28px; } }

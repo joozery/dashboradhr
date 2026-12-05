@@ -1,0 +1,4 @@
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.search { position: relative; flex: 1 1 260px; max-width: 360px; }
+.icon { position: absolute; left: 11px; top: 50%; translate: 0 -50%; color: var(--subtle); pointer-events: none; }
+.select { width: auto; min-width: 150px; }

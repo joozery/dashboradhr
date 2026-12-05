@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CalendarCheck, LayoutDashboard, Users } from "lucide-react";
+import { cx } from "@/lib/cx";
+import s from "./Sidebar.module.css";
+
+const items = [
+  { href: "/", label: "ภาพรวม", icon: LayoutDashboard },
+  { href: "/employees", label: "พนักงาน", icon: Users },
+  { href: "/attendance", label: "การลงเวลา", icon: CalendarCheck },
+];
+
+export function SidebarNav() {
+  const pathname = usePathname();
+  return (
+    <nav className={s.nav} aria-label="เมนูหลัก">
+      <p className={s.navLabel}>เมนูหลัก</p>
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        return (
+          <Link key={href} href={href} className={cx(s.link, active && s.active)} aria-current={active ? "page" : undefined}>
+            <Icon size={18} />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

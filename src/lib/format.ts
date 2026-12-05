@@ -12,3 +12,13 @@ export const weekday = (date: string) => new Date(`${date}T12:00:00+07:00`).getU
 
 export const baht = (n: number) => n.toLocaleString("th-TH");
 export const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** Shift a YYYY-MM-DD date by `days`. */
+export const addDays = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00+07:00`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return bangkokDate(d);
+};
+
+export const thaiDate = (date: string) =>
+  new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" });

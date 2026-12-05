@@ -1,0 +1,25 @@
+.sidebar { position: sticky; top: 0; height: 100dvh; width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--ink); color: #fff; }
+.brand { padding: 0 8px 22px; border-bottom: 1px solid #23262d; margin-bottom: 18px; }
+.brand img { display: block; max-width: 100%; height: auto; }
+.product { display: block; margin-top: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8b93a1; }
+.nav { display: grid; gap: 2px; }
+.navLabel { padding: 0 12px 6px; font-size: 11px; letter-spacing: 0.08em; color: #6b7280; }
+.link { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: #c4c9d2; text-decoration: none; font-weight: 500; }
+.link:hover { background: #1a1d23; color: #fff; }
+.active { background: #1f232a; color: #fff; }
+.active::before { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--brand); }
+.active svg { color: var(--brand); }
+.user { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 8px 0; border-top: 1px solid #23262d; }
+.userText { min-width: 0; flex: 1; }
+.userName { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.userRole { font-size: 12px; color: #8b93a1; }
+.logout { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: #8b93a1; cursor: pointer; }
+.logout:hover { background: #1f232a; color: #fff; }
+
+@media (max-width: 900px) {
+  .sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
+  .brand { padding: 0; border: 0; margin: 0; } .brand img { width: 120px; } .product { display: none; }
+  .nav { display: flex; order: 3; width: 100%; overflow-x: auto; } .navLabel { display: none; }
+  .link { padding: 8px 12px; } .active::before { display: none; }
+  .user { margin: 0 0 0 auto; padding: 0; border: 0; } .userText { display: none; }
+}

@@ -1,0 +1,4 @@
+.list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
+.track { height: 8px; border-radius: 999px; background: #eef0f3; }
+.bar { height: 100%; border-radius: 999px; background: var(--brand-strong); }

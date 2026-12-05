@@ -1,49 +1,33 @@
+import { Plus } from "lucide-react";
+import { AddEmployeeForm } from "@/components/employees/AddEmployeeForm";
+import { EmployeeFilters } from "@/components/employees/EmployeeFilters";
+import { EmployeeTable } from "@/components/employees/EmployeeTable";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { requireUser } from "@/lib/auth";
-import { collections } from "@/lib/db";
-import { baht } from "@/lib/format";
-import { AddEmployeeForm } from "./add-employee-form";
-import { setActive } from "./actions";
+import { getEmployees } from "@/lib/queries";
+import s from "./employees.module.css";
 
-export default async function EmployeesPage() {
+const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+
+export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
   const user = await requireUser();
-  const { employees, branches } = await collections();
-  const [staff, branchList] = await Promise.all([employees.find().sort({ code: 1 }).toArray(), branches.find().sort({ _id: 1 }).toArray()]);
+  const sp = await searchParams;
+  const filter = { q: one(sp.q), branchId: one(sp.branchId), status: one(sp.status) };
+  const { employees, branches, activeCount } = await getEmployees(filter);
   const canEdit = user.role === "hr";
+  const branchOptions = branches.map((b) => ({ id: b._id, name: b.name }));
 
   return (
     <>
-      <h1>พนักงาน</h1>
-      <p className="muted">{staff.filter((e) => e.active).length} คนที่ยังทำงานอยู่{canEdit ? "" : " · ผู้บริหารดูได้อย่างเดียว"}</p>
-      <div className="tablewrap" style={{ marginTop: 16 }}>
-        <table>
-          <thead><tr><th>รหัส</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>สาขา</th><th>เงินเดือน</th><th>เริ่มงาน</th><th>สถานะ</th>{canEdit && <th></th>}</tr></thead>
-          <tbody>
-            {staff.map((e) => (
-              <tr key={e._id} style={e.active ? undefined : { opacity: 0.5 }}>
-                <td>{e.code}</td>
-                <td>{e.prefix}{e.firstName} {e.lastName} <span className="muted">({e.nickname})</span></td>
-                <td>{e.position}</td>
-                <td>{branchList.find((b) => b._id === e.branchId)?.name}</td>
-                <td>฿{baht(e.salary + e.positionAllowance)}</td>
-                <td>{e.startDate}</td>
-                <td>{e.active ? <span className="badge ok">ทำงานอยู่</span> : <span className="badge off">ออกแล้ว</span>}</td>
-                {canEdit && (
-                  <td>
-                    <form action={setActive.bind(null, e._id, !e.active)}>
-                      <button className="link">{e.active ? "ตั้งเป็นลาออก" : "กลับมาทำงาน"}</button>
-                    </form>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PageHeader title="พนักงาน" description={`ทำงานอยู่ ${activeCount} คน${canEdit ? "" : " · โหมดดูอย่างเดียว"}`} />
+      <EmployeeFilters branches={branchOptions} values={filter} />
+      <EmployeeTable employees={employees} branches={branches} canEdit={canEdit} />
       {canEdit && (
-        <section className="panel" style={{ marginTop: 20 }}>
-          <h2>เพิ่มพนักงานใหม่</h2>
-          <AddEmployeeForm branches={branchList.map((b) => ({ id: b._id, name: b.name }))} />
-        </section>
+        <details className={s.add}>
+          <summary className={s.summary}><Plus size={16} />เพิ่มพนักงานใหม่</summary>
+          <Card className={s.addCard}><AddEmployeeForm branches={branchOptions} /></Card>
+        </details>
       )}
     </>
   );
