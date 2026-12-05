@@ -9,7 +9,7 @@ export default async function LoginPage() {
     <main className={s.page}>
       <section className={s.brandPanel}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/tyre-space-logo-inverse.svg" alt="Tyre Space" width={260} height={73} />
+        <img className={s.logo} src="/tyre-space-logo-inverse.svg" alt="Tyre Space" width={260} height={73} />
         <div>
           <h2 className={s.headline}>จัดการงานบุคคล<br />ในที่เดียว</h2>
           <p className={s.sub}>ดูข้อมูลพนักงาน การลงเวลา และภาพรวมของทุกสาขา แบบเรียลไทม์</p>

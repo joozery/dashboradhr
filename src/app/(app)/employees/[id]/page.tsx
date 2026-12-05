@@ -1,17 +1,21 @@
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
+import { EditEmployeeDialog } from "@/components/employees/EditEmployeeDialog";
+import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
+import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
-import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { requireUser } from "@/lib/auth";
 import { LEAVE_TYPES } from "@/lib/config";
+import { collections } from "@/lib/db";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
+import { formatIdCard, maskAccount, maskIdCard } from "@/lib/thai-id";
 import s from "./profile.module.css";
 
 export default async function EmployeeProfilePage({ params }: PageProps<"/employees/[id]">) {
@@ -19,8 +23,14 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const { id } = await params;
   const profile = await getEmployeeProfile(id);
   if (!profile) notFound();
-  const { employee: e, branch, history } = profile;
+  const { employee: e, branch, history, hasPassword } = profile;
   const usage = await getLeaveUsage(e._id);
+  const isHr = user.role === "hr";
+  const branches = isHr ? (await (await collections()).branches.find().sort({ _id: 1 }).toArray()).map((b) => ({ id: b._id, name: b.name })) : [];
+
+  // National ID and bank account are shown in full to HR only; everyone else gets them masked.
+  const idCard = isHr ? formatIdCard(e.idCard) : maskIdCard(e.idCard);
+  const bank = e.bankAccount ? (isHr ? `${e.bankName ?? ""} ${e.bankAccount}`.trim() : maskAccount(e.bankName, e.bankAccount)) : "–";
 
   return (
     <>
@@ -32,14 +42,31 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
           <p className="muted">{e.code} · {e.position} · {branch?.name}</p>
         </div>
         {e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}
-        {user.role === "hr" && <div className={s.action}><ToggleActiveButton id={e._id} active={e.active} /></div>}
+        {isHr && (
+          <div className={s.action}>
+            <EditEmployeeDialog branches={branches} values={{
+              id: e._id, code: e.code, prefix: e.prefix, firstName: e.firstName, lastName: e.lastName, nickname: e.nickname, phone: e.phone, idCard: e.idCard ?? "",
+              position: e.position, branchId: e.branchId, startDate: e.startDate, dayOff: e.dayOff, salary: e.salary, positionAllowance: e.positionAllowance,
+              bankName: e.bankName ?? "", bankAccount: e.bankAccount ?? "",
+            }} />
+            <ResetPasswordDialog id={e._id} code={e.code} name={`${e.firstName} ${e.lastName}`} />
+            <ToggleActiveButton id={e._id} active={e.active} />
+          </div>
+        )}
       </header>
 
       <div className={s.grid}>
-        <Card title="ข้อมูลทั่วไป">
+        <Card title="ข้อมูลส่วนตัว">
           <DescriptionList items={[
+            { label: "ชื่อ-นามสกุล", value: `${e.prefix}${e.firstName} ${e.lastName}` },
             { label: "ชื่อเล่น", value: e.nickname },
             { label: "เบอร์โทร", value: e.phone },
+            { label: "เลขบัตรประชาชน", value: idCard },
+          ]} />
+        </Card>
+        <Card title="ข้อมูลการทำงาน">
+          <DescriptionList items={[
+            { label: "รหัสพนักงาน", value: e.code },
             { label: "ตำแหน่ง", value: e.position },
             { label: "สาขา", value: branch?.name },
             { label: "วันเริ่มงาน", value: e.startDate },
@@ -47,11 +74,19 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             { label: "วันหยุดประจำสัปดาห์", value: `วัน${DAY_NAMES[e.dayOff]}` },
           ]} />
         </Card>
-        <Card title="ค่าตอบแทน" description={user.role === "hr" ? undefined : "ข้อมูลสำหรับผู้บริหาร"}>
+        <Card title="เงินเดือนและบัญชี">
           <DescriptionList items={[
             { label: "เงินเดือน", value: `฿${baht(e.salary)}` },
-            { label: "เงินประจำตำแหน่ง", value: `฿${baht(e.positionAllowance)}` },
+            { label: "ค่าตำแหน่ง", value: `฿${baht(e.positionAllowance)}` },
             { label: "รวมต่อเดือน", value: <strong>฿{baht(e.salary + e.positionAllowance)}</strong> },
+            { label: "บัญชีรับเงินเดือน", value: bank },
+          ]} />
+        </Card>
+        <Card title="บัญชีเข้าใช้แอปพนักงาน">
+          <DescriptionList items={[
+            { label: "ชื่อผู้ใช้", value: e.code },
+            { label: "รหัสผ่าน", value: hasPassword ? <Badge tone="success">ตั้งแล้ว</Badge> : <Badge tone="warning">ยังไม่ได้ตั้ง</Badge> },
+            ...(hasPassword && e.mustChangePassword ? [{ label: "สถานะ", value: <Badge tone="info">รอพนักงานเปลี่ยนรหัสครั้งแรก</Badge> }] : []),
           ]} />
         </Card>
         <Card title="การลาปีนี้" description="วันลาที่อนุมัติแล้ว">

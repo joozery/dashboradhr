@@ -21,3 +21,5 @@ export type CertKind = keyof typeof CERT_KINDS;
 
 /** Same rules as the employee app's payroll.ts: SSO 5% of pay clamped to [1,650, 17,500]; unpaid absence = salary / 30 per day. */
 export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30 } as const;
+
+export const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต", "ออมสิน", "ซีไอเอ็มบี ไทย", "ยูโอบี", "อื่นๆ"] as const;

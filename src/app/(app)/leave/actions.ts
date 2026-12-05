@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/auth";
 import { isLeaveType } from "@/lib/config";
-import { collections, type LeaveDoc } from "@/lib/db";
+import { collections, EMPLOYEE_SAFE, type LeaveDoc } from "@/lib/db";
 import { isDate } from "@/lib/format";
 import { countLeaveDays } from "@/lib/leave";
 
@@ -46,7 +46,7 @@ export async function createLeave(prev: CreateLeaveState, formData: FormData): P
   if (endDate < startDate) return fail("วันสิ้นสุดต้องไม่ก่อนวันเริ่ม");
 
   const { employees, leaves } = await collections();
-  const employee = await employees.findOne({ _id: employeeId, active: true });
+  const employee = await employees.findOne({ _id: employeeId, active: true }, { projection: EMPLOYEE_SAFE });
   if (!employee) return fail("ไม่พบพนักงานคนนี้");
 
   const days = countLeaveDays(startDate, endDate, employee.dayOff);

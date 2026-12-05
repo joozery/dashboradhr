@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/auth";
 import { CERT_KINDS, isRequestKind, type CertKind } from "@/lib/config";
-import { collections, type RequestDoc } from "@/lib/db";
+import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
 import { isMonth } from "@/lib/format";
 
 const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
@@ -34,7 +34,7 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
   const kind = text("kind");
   if (!isRequestKind(kind)) return fail("ประเภทคำขอไม่ถูกต้อง");
   const { employees, requests } = await collections();
-  const employee = await employees.findOne({ _id: text("employee"), active: true });
+  const employee = await employees.findOne({ _id: text("employee"), active: true }, { projection: EMPLOYEE_SAFE });
   if (!employee) return fail("ไม่พบพนักงานคนนี้");
 
   const now = new Date().toISOString();

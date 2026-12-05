@@ -1,6 +1,6 @@
 import "server-only";
 import { SHIFT_START, type LeaveStatus, type LeaveType, type RequestKind } from "./config";
-import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
+import { collections, EMPLOYEE_SAFE, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
 import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
 import { computePayslip, type Payslip } from "./payroll";
 
@@ -11,7 +11,7 @@ export type AttendanceRow = { employee: EmployeeDoc; branch?: BranchDoc; checkIn
 export async function getAttendance(date: string) {
   const { employees, punches, branches, leaves } = await collections();
   const [staff, rows, branchList, leaveRows] = await Promise.all([
-    employees.find({ active: true }).sort({ code: 1 }).toArray(),
+    employees.find({ active: true }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     punches.find({ date }).toArray(),
     branches.find().toArray(),
     leaves.find({ status: "approved", startDate: { $lte: date }, endDate: { $gte: date } }, { projection: { employee: 1 } }).toArray(),
@@ -47,7 +47,7 @@ export async function getEmployees(filter: { q?: string; branchId?: string; stat
     query.$or = [{ code: rx }, { firstName: rx }, { lastName: rx }, { nickname: rx }];
   }
   const [list, branchList, everyone] = await Promise.all([
-    employees.find(query).sort({ code: 1 }).toArray(),
+    employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     branches.find().sort({ _id: 1 }).toArray(),
     employees.find({}, { projection: { active: 1, salary: 1, positionAllowance: 1 } }).toArray(),
   ]);
@@ -63,7 +63,7 @@ export async function getEmployees(filter: { q?: string; branchId?: string; stat
 
 export async function getHeadcountByBranch() {
   const { employees, branches } = await collections();
-  const [staff, branchList] = await Promise.all([employees.find({ active: true }).toArray(), branches.find().sort({ _id: 1 }).toArray()]);
+  const [staff, branchList] = await Promise.all([employees.find({ active: true }, { projection: EMPLOYEE_SAFE }).toArray(), branches.find().sort({ _id: 1 }).toArray()]);
   return {
     total: staff.length,
     payroll: staff.reduce((sum, e) => sum + e.salary + e.positionAllowance, 0),
@@ -74,8 +74,10 @@ export async function getHeadcountByBranch() {
 /** Profile + the last `days` days of attendance for one employee. */
 export async function getEmployeeProfile(id: string, days = 14) {
   const { employees, branches, punches, leaves } = await collections();
-  const employee = await employees.findOne({ _id: id });
-  if (!employee) return undefined;
+  const found = await employees.findOne({ _id: id });
+  if (!found) return undefined;
+  const { passwordHash, ...employee } = found;
+  const hasPassword = Boolean(passwordHash);
   const today = bangkokDate();
   const dates = Array.from({ length: days }, (_, i) => addDays(today, -i));
   const [branch, rows, leaveRows] = await Promise.all([
@@ -89,14 +91,14 @@ export async function getEmployeeProfile(id: string, days = 14) {
     const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === weekday(date) || date < employee.startDate ? "day-off" : leaveRows.some((l) => l.startDate <= date && l.endDate >= date) ? "leave" : "missing";
     return { date, status, checkIn: p ? bangkokTime(p.checkIn) : null, checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null };
   });
-  return { employee, branch, history };
+  return { employee, branch, history, hasPassword };
 }
 
 export type LeaveRow = { leave: LeaveDoc; employee?: EmployeeDoc };
 
 export async function getLeaves(filter: { status?: LeaveStatus; type?: LeaveType; q?: string }) {
   const { leaves, employees } = await collections();
-  const emps = await employees.find().toArray();
+  const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
   const query: Record<string, unknown> = {};
   if (filter.status) query.status = filter.status;
@@ -150,7 +152,7 @@ export type RequestRow = { request: RequestDoc; employee?: EmployeeDoc };
 
 export async function getRequests(filter: { status?: LeaveStatus; kind?: RequestKind; q?: string }) {
   const { requests, employees } = await collections();
-  const emps = await employees.find().toArray();
+  const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
   const query: Record<string, unknown> = {};
   if (filter.status) query.status = filter.status;
@@ -221,7 +223,7 @@ export async function getPayroll(ym: string) {
 
   const today = bangkokDate();
   const [staff, branchList, punchRows, leaveRows, advRows, adjRows] = await Promise.all([
-    employees.find({ active: true, startDate: { $lte: end } }).sort({ code: 1 }).toArray(),
+    employees.find({ active: true, startDate: { $lte: end } }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     branches.find().toArray(),
     punches.find({ date: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, date: 1 } }).toArray(),
     leaves.find({ status: "approved", startDate: { $lte: end }, endDate: { $gte: `${ym}-01` } }).toArray(),

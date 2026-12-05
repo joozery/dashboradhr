@@ -26,7 +26,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/leave">) {
   const [{ rows, counts }, stats, staff] = await Promise.all([
     getLeaves(filter),
     getLeaveStats(),
-    isHr ? collections().then(({ employees }) => employees.find({ active: true }).sort({ code: 1 }).toArray()) : Promise.resolve([]),
+    isHr ? collections().then(({ employees }) => employees.find({ active: true }, { projection: { _id: 1, code: 1, prefix: 1, firstName: 1, lastName: 1 } }).sort({ code: 1 }).toArray()) : Promise.resolve([]),
   ]);
 
   return (

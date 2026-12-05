@@ -2,8 +2,8 @@
 .head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 .head > :nth-child(2) { flex: 1; min-width: 200px; }
 .name { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
-.action { margin-left: 8px; }
+.action { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 28px; }
 .section { margin-bottom: 12px; font-size: 16px; font-weight: 600; }
 @media (min-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .name { font-size: 22px; } .action { margin-left: 0; width: 100%; } .action button { width: 100%; } }
+@media (max-width: 640px) { .name { font-size: 22px; } .action { width: 100%; margin-left: 0; } .action button { flex: 1; } }
