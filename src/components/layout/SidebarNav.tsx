@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Banknote, CalendarOff, FileText, LayoutDashboard, Settings, Users } from "lucide-react";
@@ -25,6 +26,7 @@ export function SidebarNav({ pending = {} }: { pending?: Record<string, number> 
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link key={href} href={href} className={cx(s.link, active && s.active)} title={label} aria-current={active ? "page" : undefined}>
+            {active && <motion.span layoutId="nav-pill" className={s.pill} transition={{ type: "spring", stiffness: 520, damping: 42 }} />}
             <Icon size={18} />
             <span className={s.text}>{label}</span>
             {(pending[href] ?? 0) > 0 && <span className={s.count} aria-label={`รออนุมัติ ${pending[href]} รายการ`}>{pending[href]}</span>}

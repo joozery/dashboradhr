@@ -1,3 +1,4 @@
+import { GrowIn } from "@/components/motion/GrowIn";
 import { Card } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { cx } from "@/lib/cx";
@@ -65,7 +66,7 @@ export function AttendanceTrend({ days, active, today, range, hrefForDay, hrefFo
                     )}
                     {(d.leave > 0 || d.dayOff > 0) && <span className={s.muted}>{[d.leave > 0 && `ลา ${d.leave}`, d.dayOff > 0 && `หยุด ${d.dayOff}`].filter(Boolean).join(" · ")}</span>}
                   </span>
-                  <span className={cx(s.bar, idle && s.idle)}>
+                  <GrowIn delay={0.05 + i * (compact ? 0.012 : 0.05)} className={cx(s.bar, idle && s.idle)}>
                     {!idle && (
                       <>
                         {d.missing > 0 && <span className={s.missing} style={{ flexGrow: d.missing }} />}
@@ -73,7 +74,7 @@ export function AttendanceTrend({ days, active, today, range, hrefForDay, hrefFo
                         {d.onTime > 0 && <span className={s.onTime} style={{ flexGrow: d.onTime }} />}
                       </>
                     )}
-                  </span>
+                  </GrowIn>
                   <span className={cx(s.label, compact && (i % 5 !== days.length % 5 ? s.hide : undefined))}>
                     <b>{shortWeekday(d.date)}</b>
                     <small>{shortThaiDate(d.date)}</small>

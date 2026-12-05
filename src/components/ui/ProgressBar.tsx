@@ -1,3 +1,4 @@
+import { GrowIn } from "@/components/motion/GrowIn";
 import { cx } from "@/lib/cx";
 import s from "./ProgressBar.module.css";
 
@@ -8,7 +9,7 @@ export function ProgressBar({ total, segments, label }: { total: number; segment
   return (
     <div className={s.track} role="img" aria-label={label}>
       {segments.map((seg, i) => (
-        <div key={i} className={cx(s.seg, s[seg.tone])} style={{ width: `${total ? (seg.value / total) * 100 : 0}%` }} />
+        <GrowIn key={i} axis="x" delay={0.15 + i * 0.08} className={cx(s.seg, s[seg.tone])} style={{ width: `${total ? (seg.value / total) * 100 : 0}%` }} />
       ))}
     </div>
   );

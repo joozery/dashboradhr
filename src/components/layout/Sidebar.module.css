@@ -7,8 +7,10 @@
 .navLabel { padding: 0 12px 6px; font-size: 11px; letter-spacing: 0.08em; color: #6b7280; }
 .link { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: #c4c9d2; text-decoration: none; font-weight: 500; }
 .link:hover { background: #1a1d23; color: #fff; }
-.active { background: #1f232a; color: #fff; }
-.active::before { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--brand); }
+.active { color: #fff; }
+.link > :not(.pill) { position: relative; z-index: 1; }
+.pill { position: absolute; inset: 0; border-radius: 10px; background: #1f232a; }
+.pill::before { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--brand); }
 .active svg { color: var(--brand); }
 
 .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--ink); font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; }
@@ -24,7 +26,7 @@
 @media (max-width: 560px) {
   .nav { gap: 4px; overflow: visible; }
   .link { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 11px; text-align: center; }
-  .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; line-height: 18px; font-size: 11px; } .active::before { display: none; }
+  .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; line-height: 18px; font-size: 11px; } .pill::before { display: none; }
 }
 
 /* Collapsed (desktop only): icon rail. Mobile keeps the top bar. */
@@ -38,5 +40,5 @@
   :global([data-sidebar="collapsed"]) .link { justify-content: center; padding: 11px 0; }
   :global([data-sidebar="collapsed"]) .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :global([data-sidebar="collapsed"]) .count { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
-  :global([data-sidebar="collapsed"]) .active::before { left: -12px; }
+  :global([data-sidebar="collapsed"]) .pill::before { left: -12px; }
 }
