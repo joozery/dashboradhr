@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
 import { requireUser } from "@/lib/auth";
-import { LEAVE_TYPES } from "@/lib/config";
+import { LEAVE_TYPES, canManage } from "@/lib/config";
 import { collections } from "@/lib/db";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
@@ -25,7 +25,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   if (!profile) notFound();
   const { employee: e, branch, history, hasPassword } = profile;
   const usage = await getLeaveUsage(e._id);
-  const isHr = user.role === "hr";
+  const isHr = canManage(user.role);
   const branches = isHr ? (await (await collections()).branches.find().sort({ _id: 1 }).toArray()).map((b) => ({ id: b._id, name: b.name })) : [];
 
   const idCard = formatIdCard(e.idCard);

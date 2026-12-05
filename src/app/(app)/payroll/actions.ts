@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { MANAGERS } from "@/lib/config";
 import { requireUser } from "@/lib/auth";
 import { collections } from "@/lib/db";
 import { bangkokDate, isMonth } from "@/lib/format";
@@ -15,7 +16,7 @@ const money = (v: FormDataEntryValue | null) => {
 };
 
 export async function saveAdjustment(prev: AdjustState, formData: FormData): Promise<AdjustState> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   const fail = (error: string): AdjustState => ({ error, saved: prev.saved });
   const month = String(formData.get("month") ?? "");
   const employee = String(formData.get("employee") ?? "");
@@ -51,7 +52,7 @@ export async function saveAdjustment(prev: AdjustState, formData: FormData): Pro
 
 /** Freezes the month's payslips. Returns an error message, or "" on success. */
 export async function closeMonth(month: string): Promise<string> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   if (!isMonth(month)) return "เดือนไม่ถูกต้อง";
   if (month > bangkokDate().slice(0, 7)) return "ยังปิดงวดล่วงหน้าไม่ได้";
   const { runs } = await collections();
@@ -72,7 +73,7 @@ export async function closeMonth(month: string): Promise<string> {
 }
 
 export async function reopenMonth(month: string): Promise<string> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   if (!isMonth(month)) return "เดือนไม่ถูกต้อง";
   const { runs } = await collections();
   await runs.deleteOne({ _id: month });

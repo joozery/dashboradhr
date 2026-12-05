@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { MANAGERS } from "@/lib/config";
 import { requireUser, startSession } from "@/lib/auth";
 import type { Role } from "@/lib/config";
 import { collections } from "@/lib/db";
@@ -35,7 +36,7 @@ export async function changeOwnPassword(prev: FormState, formData: FormData): Pr
 }
 
 export async function createUser(prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   const fail = failWith(prev);
   const username = text(formData, "username").toLowerCase();
   const name = text(formData, "name");
@@ -58,7 +59,7 @@ export async function createUser(prev: FormState, formData: FormData): Promise<F
 
 /** Edit name / role, and optionally set a new password (which signs that user out everywhere). */
 export async function updateUser(prev: FormState, formData: FormData): Promise<FormState> {
-  const me = await requireUser(["hr"]);
+  const me = await requireUser(MANAGERS);
   const fail = failWith(prev);
   const id = text(formData, "id");
   const name = text(formData, "name");
@@ -72,7 +73,6 @@ export async function updateUser(prev: FormState, formData: FormData): Promise<F
   const target = await users.findOne({ _id: id });
   if (!target) return fail("ไม่พบผู้ใช้");
   if (target._id === me.id && role !== target.role) return fail("เปลี่ยนบทบาทของตัวเองไม่ได้");
-  if (target.role === "hr" && role !== "hr" && (await users.countDocuments({ role: "hr" })) <= 1) return fail("ต้องมีผู้ใช้ HR อย่างน้อย 1 คน");
 
   const passwordHash = password ? hashPassword(password) : undefined;
   await users.updateOne({ _id: id }, { $set: { name, role, ...(passwordHash ? { passwordHash } : {}) } });
@@ -83,12 +83,11 @@ export async function updateUser(prev: FormState, formData: FormData): Promise<F
 
 /** Returns an error message, or "" on success. */
 export async function deleteUser(id: string): Promise<string> {
-  const me = await requireUser(["hr"]);
+  const me = await requireUser(MANAGERS);
   if (id === me.id) return "ลบบัญชีของตัวเองไม่ได้";
   const { users } = await collections();
   const target = await users.findOne({ _id: id });
   if (!target) return "ไม่พบผู้ใช้";
-  if (target.role === "hr" && (await users.countDocuments({ role: "hr" })) <= 1) return "ต้องมีผู้ใช้ HR อย่างน้อย 1 คน";
   await users.deleteOne({ _id: id });
   revalidatePath("/settings");
   return "";
@@ -100,7 +99,7 @@ const percent = (v: string) => {
 };
 
 export async function saveBranch(prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   const fail = failWith(prev);
   const id = text(formData, "id");
   const name = text(formData, "name");

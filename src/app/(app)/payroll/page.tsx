@@ -1,4 +1,5 @@
 import { AlertTriangle, Banknote, Lock, ShieldPlus, Wallet } from "lucide-react";
+import { canManage } from "@/lib/config";
 import { CloseMonthBar } from "@/components/payroll/CloseMonthBar";
 import { MonthNav } from "@/components/payroll/MonthNav";
 import { PayrollTable } from "@/components/payroll/PayrollTable";
@@ -18,7 +19,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
 
   const { rows, closed, noPunchData } = await getPayroll(month);
   const totals = payrollTotals(rows);
-  const canEdit = user.role === "hr" && !closed;
+  const canEdit = canManage(user.role) && !closed;
 
   return (
     <>
@@ -39,7 +40,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
         <StatCard icon={ShieldPlus} label="ประกันสังคมรวม" value={`฿${baht(totals.sso)}`} hint="ส่วนของลูกจ้าง 5%" />
         <StatCard icon={Wallet} tone="warning" label="เบิกล่วงหน้ารวม" value={`฿${baht(totals.advances)}`} hint="อนุมัติแล้วในเดือนนี้" />
       </StatGrid>
-      <div className={s.toolbar}><CloseMonthBar month={month} closed={Boolean(closed)} canEdit={user.role === "hr"} /></div>
+      <div className={s.toolbar}><CloseMonthBar month={month} closed={Boolean(closed)} canEdit={canManage(user.role)} /></div>
       <PayrollTable rows={rows} month={month} canEdit={canEdit} />
     </>
   );

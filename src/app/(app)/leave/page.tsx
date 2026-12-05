@@ -7,7 +7,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { StatusTabs } from "@/components/ui/StatusTabs";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
-import { isLeaveType, type LeaveStatus } from "@/lib/config";
+import { isLeaveType, type LeaveStatus, canManage } from "@/lib/config";
 import { collections } from "@/lib/db";
 import { getLeaves, getLeaveStats } from "@/lib/queries";
 
@@ -22,7 +22,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/leave">) {
   const q = one(sp.q);
   const filter = { status: isStatus(status) ? status : undefined, type: isLeaveType(type) ? type : undefined, q };
 
-  const isHr = user.role === "hr";
+  const isHr = canManage(user.role);
   const [{ rows, counts }, stats, staff] = await Promise.all([
     getLeaves(filter),
     getLeaveStats(),

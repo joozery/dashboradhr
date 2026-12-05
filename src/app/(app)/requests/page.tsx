@@ -7,7 +7,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { StatusTabs } from "@/components/ui/StatusTabs";
 import { requireUser } from "@/lib/auth";
-import { isRequestKind, type LeaveStatus } from "@/lib/config";
+import { isRequestKind, type LeaveStatus, canManage } from "@/lib/config";
 import { collections } from "@/lib/db";
 import { baht } from "@/lib/format";
 import { getRequests, getRequestStats } from "@/lib/queries";
@@ -23,7 +23,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   const q = one(sp.q);
   const filter = { status: isStatus(status) ? status : undefined, kind: isRequestKind(kind) ? kind : undefined, q };
 
-  const isHr = user.role === "hr";
+  const isHr = canManage(user.role);
   const [{ rows, counts }, stats, staff] = await Promise.all([
     getRequests(filter),
     getRequestStats(),

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/auth";
-import { isLeaveType } from "@/lib/config";
+import { isLeaveType, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type LeaveDoc } from "@/lib/db";
 import { isDate } from "@/lib/format";
 import { countLeaveDays } from "@/lib/leave";
@@ -14,7 +14,7 @@ function refresh() {
 
 /** Returns an error message, or "" on success. Only HR may decide, and only pending requests. */
 export async function decideLeave(id: string, decision: "approved" | "rejected", note: string): Promise<string> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   if (decision !== "approved" && decision !== "rejected") return "คำสั่งไม่ถูกต้อง";
   const { leaves } = await collections();
   const result = await leaves.updateOne(
@@ -30,7 +30,7 @@ export type CreateLeaveState = { error: string; saved: number };
 
 /** HR records a leave on an employee's behalf (the employee app doesn't submit leaves yet). */
 export async function createLeave(prev: CreateLeaveState, formData: FormData): Promise<CreateLeaveState> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   const fail = (error: string): CreateLeaveState => ({ error, saved: prev.saved });
   const text = (k: string) => String(formData.get(k) ?? "").trim();
 

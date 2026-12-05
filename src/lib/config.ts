@@ -4,6 +4,9 @@ export const SESSION_TTL = 60 * 60 * 8;
 export const SESSION_COOKIE = "hr_dashboard_session";
 
 export type Role = "hr" | "executive";
+/** Roles allowed to change data (add/edit/approve/close). Executives have the same rights as HR. */
+export const MANAGERS: Role[] = ["hr", "executive"];
+export const canManage = (role: Role) => MANAGERS.includes(role);
 export const ROLE_LABEL: Record<Role, string> = { hr: "ฝ่ายบุคคล (HR)", executive: "ผู้บริหาร" };
 
 export const LEAVE_TYPES = { annual: "ลาพักร้อน", sick: "ลาป่วย", personal: "ลากิจ", other: "ลาอื่นๆ" } as const;

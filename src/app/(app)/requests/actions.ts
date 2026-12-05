@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/auth";
-import { CERT_KINDS, isRequestKind, type CertKind } from "@/lib/config";
+import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
 import { isMonth } from "@/lib/format";
 
@@ -11,7 +11,7 @@ const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
 
 /** Returns an error message, or "" on success. Only HR may decide, and only pending requests. */
 export async function decideRequest(id: string, decision: "approved" | "rejected", note: string): Promise<string> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   if (decision !== "approved" && decision !== "rejected") return "คำสั่งไม่ถูกต้อง";
   const { requests } = await collections();
   const result = await requests.updateOne(
@@ -27,7 +27,7 @@ export type CreateRequestState = { error: string; saved: number };
 
 /** HR records a request on an employee's behalf (the employee app doesn't submit these yet). */
 export async function createRequest(prev: CreateRequestState, formData: FormData): Promise<CreateRequestState> {
-  const user = await requireUser(["hr"]);
+  const user = await requireUser(MANAGERS);
   const fail = (error: string): CreateRequestState => ({ error, saved: prev.saved });
   const text = (k: string) => String(formData.get(k) ?? "").trim();
 

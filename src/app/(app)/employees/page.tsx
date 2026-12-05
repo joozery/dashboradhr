@@ -1,4 +1,5 @@
 import { Banknote, UserCheck, UserMinus, Users } from "lucide-react";
+import { canManage } from "@/lib/config";
 import { AddEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
 import { EmployeeFilters } from "@/components/employees/EmployeeFilters";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
@@ -22,8 +23,8 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
     <>
       <PageHeader
         title="พนักงาน"
-        description={user.role === "hr" ? "จัดการข้อมูลพนักงานทุกสาขา" : "ข้อมูลพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
-        actions={user.role === "hr" ? <AddEmployeeDialog branches={branchOptions} /> : undefined}
+        description={canManage(user.role) ? "จัดการข้อมูลพนักงานทุกสาขา" : "ข้อมูลพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
+        actions={canManage(user.role) ? <AddEmployeeDialog branches={branchOptions} /> : undefined}
       />
       <StatGrid>
         <StatCard icon={Users} label="พนักงานทั้งหมด" value={stats.total} />

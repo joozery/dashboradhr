@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { BANKS } from "@/lib/config";
+import { BANKS, MANAGERS } from "@/lib/config";
 import { collections, type EmployeeDoc } from "@/lib/db";
 import { isDate } from "@/lib/format";
 import { isDuplicateKey } from "@/lib/mongo-errors";
@@ -54,7 +54,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
 
 /** New employee, with the login (username = employee code) they will use in the employee app. */
 export async function createEmployee(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
 
   const code = text(formData, "code").toUpperCase();
@@ -80,7 +80,7 @@ export async function createEmployee(prev: EmployeeFormState, formData: FormData
 
 /** Edits personal / work / pay data. The code (login name) and password are not touched here. */
 export async function updateEmployee(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
   const id = text(formData, "id");
   const parsed = await parseEmployee(formData);
@@ -99,7 +99,7 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
 
 /** HR sets a new employee-app password; the employee must change it at next sign-in. Returns an error or "". */
 export async function resetEmployeePassword(id: string, password: string): Promise<string> {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   if (!validPassword(password)) return PASSWORD_RULE;
   const { employees } = await collections();
   const result = await employees.updateOne({ _id: id }, { $set: { passwordHash: hashPassword(password), mustChangePassword: true } });
@@ -109,7 +109,7 @@ export async function resetEmployeePassword(id: string, password: string): Promi
 }
 
 export async function setActive(id: string, active: boolean) {
-  await requireUser(["hr"]);
+  await requireUser(MANAGERS);
   const { employees } = await collections();
   await employees.updateOne({ _id: id }, { $set: { active } });
   revalidatePath("/", "layout");
