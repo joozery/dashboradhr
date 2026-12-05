@@ -9,8 +9,9 @@ import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { requireUser } from "@/lib/auth";
+import { LEAVE_TYPES } from "@/lib/config";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
-import { getEmployeeProfile } from "@/lib/queries";
+import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
 import s from "./profile.module.css";
 
 export default async function EmployeeProfilePage({ params }: PageProps<"/employees/[id]">) {
@@ -19,6 +20,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const profile = await getEmployeeProfile(id);
   if (!profile) notFound();
   const { employee: e, branch, history } = profile;
+  const usage = await getLeaveUsage(e._id);
 
   return (
     <>
@@ -51,6 +53,9 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             { label: "เงินประจำตำแหน่ง", value: `฿${baht(e.positionAllowance)}` },
             { label: "รวมต่อเดือน", value: <strong>฿{baht(e.salary + e.positionAllowance)}</strong> },
           ]} />
+        </Card>
+        <Card title="การลาปีนี้" description="วันลาที่อนุมัติแล้ว">
+          <DescriptionList items={Object.entries(LEAVE_TYPES).map(([k, label]) => ({ label, value: `${usage[k as keyof typeof usage]} วัน` }))} />
         </Card>
       </div>
 

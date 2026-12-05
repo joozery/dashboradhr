@@ -1,0 +1,6 @@
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 14px; padding: 4px; background: #eceef2; border-radius: 10px; width: fit-content; max-width: 100%; }
+.tab { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.tab:hover { color: var(--text); }
+.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.n { min-width: 22px; padding: 0 6px; border-radius: 999px; background: #dfe2e8; font-size: 12px; text-align: center; line-height: 20px; }
+.active .n { background: var(--brand); }

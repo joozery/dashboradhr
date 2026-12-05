@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, LayoutDashboard, Users } from "lucide-react";
+import { CalendarCheck, CalendarOff, LayoutDashboard, Users } from "lucide-react";
 import { cx } from "@/lib/cx";
 import s from "./Sidebar.module.css";
 
@@ -10,9 +10,10 @@ const items = [
   { href: "/", label: "ภาพรวม", icon: LayoutDashboard },
   { href: "/employees", label: "พนักงาน", icon: Users },
   { href: "/attendance", label: "การลงเวลา", icon: CalendarCheck },
+  { href: "/leave", label: "ใบลา", icon: CalendarOff },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ pendingLeaves = 0 }: { pendingLeaves?: number }) {
   const pathname = usePathname();
   return (
     <nav className={s.nav} aria-label="เมนูหลัก">
@@ -23,6 +24,7 @@ export function SidebarNav() {
           <Link key={href} href={href} className={cx(s.link, active && s.active)} aria-current={active ? "page" : undefined}>
             <Icon size={18} />
             {label}
+            {href === "/leave" && pendingLeaves > 0 && <span className={s.count} aria-label={`รออนุมัติ ${pendingLeaves} รายการ`}>{pendingLeaves}</span>}
           </Link>
         );
       })}

@@ -1,25 +1,27 @@
 import "server-only";
-import { SHIFT_START } from "./config";
-import { collections, type BranchDoc, type EmployeeDoc } from "./db";
+import { SHIFT_START, type LeaveStatus, type LeaveType } from "./config";
+import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc } from "./db";
 import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
 
-export type AttendanceStatus = "on-time" | "late" | "missing" | "day-off";
+export type AttendanceStatus = "on-time" | "late" | "missing" | "day-off" | "leave";
 export type AttendanceRow = { employee: EmployeeDoc; branch?: BranchDoc; checkIn: string | null; checkOut: string | null; status: AttendanceStatus };
 
 /** One row per active employee for the given YYYY-MM-DD date, plus counts. */
 export async function getAttendance(date: string) {
-  const { employees, punches, branches } = await collections();
-  const [staff, rows, branchList] = await Promise.all([
+  const { employees, punches, branches, leaves } = await collections();
+  const [staff, rows, branchList, leaveRows] = await Promise.all([
     employees.find({ active: true }).sort({ code: 1 }).toArray(),
     punches.find({ date }).toArray(),
     branches.find().toArray(),
+    leaves.find({ status: "approved", startDate: { $lte: date }, endDate: { $gte: date } }, { projection: { employee: 1 } }).toArray(),
   ]);
+  const onLeave = new Set(leaveRows.map((l) => l.employee));
   const punchOf = new Map(rows.map((p) => [p.employee, p]));
   const dow = weekday(date);
 
   const items: AttendanceRow[] = staff.map((employee) => {
     const p = punchOf.get(employee._id);
-    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === dow ? "day-off" : "missing";
+    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === dow ? "day-off" : onLeave.has(employee._id) ? "leave" : "missing";
     return {
       employee,
       branch: branchList.find((b) => b._id === employee.branchId),
@@ -29,7 +31,7 @@ export async function getAttendance(date: string) {
     };
   });
   const count = (s: AttendanceStatus) => items.filter((i) => i.status === s).length;
-  const summary = { onTime: count("on-time"), late: count("late"), missing: count("missing"), dayOff: count("day-off") };
+  const summary = { onTime: count("on-time"), late: count("late"), missing: count("missing"), dayOff: count("day-off"), leave: count("leave") };
   return { items, summary, working: summary.onTime + summary.late + summary.missing, branches: branchList };
 }
 
@@ -70,20 +72,75 @@ export async function getHeadcountByBranch() {
 
 /** Profile + the last `days` days of attendance for one employee. */
 export async function getEmployeeProfile(id: string, days = 14) {
-  const { employees, branches, punches } = await collections();
+  const { employees, branches, punches, leaves } = await collections();
   const employee = await employees.findOne({ _id: id });
   if (!employee) return undefined;
   const today = bangkokDate();
   const dates = Array.from({ length: days }, (_, i) => addDays(today, -i));
-  const [branch, rows] = await Promise.all([
+  const [branch, rows, leaveRows] = await Promise.all([
     branches.findOne({ _id: employee.branchId }),
     punches.find({ employee: id, date: { $in: dates } }).toArray(),
+    leaves.find({ employee: id, status: "approved", startDate: { $lte: dates[0] }, endDate: { $gte: dates[dates.length - 1] } }).toArray(),
   ]);
   const punchOf = new Map(rows.map((p) => [p.date, p]));
   const history = dates.map((date) => {
     const p = punchOf.get(date);
-    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === weekday(date) || date < employee.startDate ? "day-off" : "missing";
+    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === weekday(date) || date < employee.startDate ? "day-off" : leaveRows.some((l) => l.startDate <= date && l.endDate >= date) ? "leave" : "missing";
     return { date, status, checkIn: p ? bangkokTime(p.checkIn) : null, checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null };
   });
   return { employee, branch, history };
+}
+
+export type LeaveRow = { leave: LeaveDoc; employee?: EmployeeDoc };
+
+export async function getLeaves(filter: { status?: LeaveStatus; type?: LeaveType; q?: string }) {
+  const { leaves, employees } = await collections();
+  const emps = await employees.find().toArray();
+  const byId = new Map(emps.map((e) => [e._id, e]));
+  const query: Record<string, unknown> = {};
+  if (filter.status) query.status = filter.status;
+  if (filter.type) query.type = filter.type;
+  if (filter.q) {
+    const needle = filter.q.toLowerCase();
+    const ids = emps.filter((e) => [e.code, e.firstName, e.lastName, e.nickname].some((v) => v.toLowerCase().includes(needle))).map((e) => e._id);
+    query.employee = { $in: ids };
+  }
+  const rows = await leaves.find(query).sort({ createdAt: -1 }).limit(200).toArray();
+  const all = await leaves.find({}, { projection: { status: 1 } }).toArray();
+  const counts = { all: all.length, pending: 0, approved: 0, rejected: 0 };
+  for (const l of all) counts[l.status]++;
+  return { rows: rows.map((leave): LeaveRow => ({ leave, employee: byId.get(leave.employee) })), counts };
+}
+
+export async function getLeaveStats() {
+  const { leaves } = await collections();
+  const today = bangkokDate();
+  const year = today.slice(0, 4);
+  const month = today.slice(0, 7);
+  const [pending, onLeaveToday, approvedThisYear] = await Promise.all([
+    leaves.countDocuments({ status: "pending" }),
+    leaves.countDocuments({ status: "approved", startDate: { $lte: today }, endDate: { $gte: today } }),
+    leaves.find({ status: "approved", startDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` } }, { projection: { days: 1, startDate: 1 } }).toArray(),
+  ]);
+  return {
+    pending,
+    onLeaveToday,
+    daysThisMonth: approvedThisYear.filter((l) => l.startDate.startsWith(month)).reduce((s, l) => s + l.days, 0),
+    daysThisYear: approvedThisYear.reduce((s, l) => s + l.days, 0),
+  };
+}
+
+export async function getPendingLeaveCount() {
+  const { leaves } = await collections();
+  return leaves.countDocuments({ status: "pending" });
+}
+
+/** Approved leave days used in the current year, per type. */
+export async function getLeaveUsage(employee: string) {
+  const { leaves } = await collections();
+  const year = bangkokDate().slice(0, 4);
+  const rows = await leaves.find({ employee, status: "approved", startDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` } }).toArray();
+  const usage: Record<LeaveType, number> = { annual: 0, sick: 0, personal: 0, other: 0 };
+  for (const l of rows) usage[l.type] += l.days;
+  return usage;
 }

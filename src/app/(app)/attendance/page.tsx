@@ -20,6 +20,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
         <Badge tone="success">ตรงเวลา {summary.onTime}</Badge>
         <Badge tone="warning">สาย {summary.late}</Badge>
         <Badge tone="danger">ไม่พบการลงเวลา {summary.missing}</Badge>
+        <Badge tone="info">ลา {summary.leave}</Badge>
         <Badge tone="neutral">วันหยุด {summary.dayOff}</Badge>
       </div>
       <AttendanceTable rows={items} />

@@ -1,7 +1,7 @@
 import { SidebarNav } from "./SidebarNav";
 import s from "./Sidebar.module.css";
 
-export function Sidebar() {
+export function Sidebar({ pendingLeaves }: { pendingLeaves: number }) {
   return (
     <aside className={s.sidebar}>
       <div className={s.brand}>
@@ -9,7 +9,7 @@ export function Sidebar() {
         <img src="/tyre-space-logo-inverse.svg" alt="Tyre Space" width={160} height={45} />
         <span className={s.product}>HR Dashboard</span>
       </div>
-      <SidebarNav />
+      <SidebarNav pendingLeaves={pendingLeaves} />
     </aside>
   );
 }

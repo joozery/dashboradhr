@@ -1,6 +1,6 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
-import type { Role } from "./config";
+import type { LeaveStatus, LeaveType, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
@@ -22,6 +22,21 @@ export type EmployeeDoc = {
 };
 /** Written by the employee app. `employee` is the EmployeeDoc _id; timestamps are ISO strings. */
 export type PunchDoc = { employee: string; date: string; checkIn: string; checkOut: string | null };
+
+export type LeaveDoc = {
+  _id: string;
+  employee: string; // EmployeeDoc _id
+  type: LeaveType;
+  startDate: string; // YYYY-MM-DD, inclusive
+  endDate: string;
+  days: number; // working days (weekly day off excluded)
+  reason: string;
+  status: LeaveStatus;
+  createdAt: string; // ISO
+  decidedBy?: string; // dashboard user id
+  decidedAt?: string;
+  decisionNote?: string;
+};
 
 const cache = globalThis as typeof globalThis & { hrDashboardMongo?: Promise<Db> };
 
@@ -48,5 +63,6 @@ export async function collections() {
     branches: db.collection<BranchDoc>("branches"),
     employees: db.collection<EmployeeDoc>("employees"),
     punches: db.collection<PunchDoc>("punches"),
+    leaves: db.collection<LeaveDoc>("leaves"),
   };
 }

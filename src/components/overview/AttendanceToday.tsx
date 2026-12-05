@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import s from "./AttendanceToday.module.css";
 
-type Summary = { onTime: number; late: number; missing: number; dayOff: number };
+type Summary = { onTime: number; late: number; missing: number; dayOff: number; leave: number };
 
 export function AttendanceToday({ summary, working }: { summary: Summary; working: number }) {
   const legend = [
@@ -11,7 +11,7 @@ export function AttendanceToday({ summary, working }: { summary: Summary; workin
     { label: "ยังไม่ลงเวลา", value: summary.missing, color: "#ef4444" },
   ];
   return (
-    <Card title="การลงเวลาวันนี้" description={`พนักงานที่ต้องทำงานวันนี้ ${working} คน (ไม่นับวันหยุด ${summary.dayOff} คน)`}>
+    <Card title="การลงเวลาวันนี้" description={`พนักงานที่ต้องทำงานวันนี้ ${working} คน (ไม่นับวันหยุด ${summary.dayOff} คน, ลา ${summary.leave} คน)`}>
       <ProgressBar
         total={working}
         label="สัดส่วนการลงเวลา"
