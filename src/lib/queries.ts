@@ -17,6 +17,13 @@ export type AttendanceRow = {
 
 const minutesOf = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
+/** The single rule for an employee's status on a date; used by the daily view and the trend. */
+function statusFor(dayOff: number, date: string, checkInIso: string | undefined, onLeave: boolean): AttendanceStatus {
+  if (checkInIso) return bangkokTime(checkInIso) > SHIFT_START ? "late" : "on-time";
+  if (dayOff === weekday(date)) return "day-off";
+  return onLeave ? "leave" : "missing";
+}
+
 /** One row per active employee for the given YYYY-MM-DD date, plus counts. */
 export async function getAttendance(date: string) {
   const { employees, punches, branches, leaves } = await collections();
@@ -29,11 +36,10 @@ export async function getAttendance(date: string) {
   ]);
   const onLeave = new Set(leaveRows.map((l) => l.employee));
   const punchOf = new Map(rows.map((p) => [p.employee, p]));
-  const dow = weekday(date);
 
   const items: AttendanceRow[] = staff.map((employee) => {
     const p = punchOf.get(employee._id);
-    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > SHIFT_START ? "late" : "on-time") : employee.dayOff === dow ? "day-off" : onLeave.has(employee._id) ? "leave" : "missing";
+    const status = statusFor(employee.dayOff, date, p?.checkIn, onLeave.has(employee._id));
     return {
       employee,
       branch: branchList.find((b) => b._id === employee.branchId),
@@ -286,9 +292,26 @@ export const payrollTotals = (rows: PayrollRow[]) => ({
 
 export type TrendDay = { date: string; onTime: number; late: number; missing: number; leave: number; dayOff: number; working: number };
 
-/** Attendance summary for the `days` days ending at `endDate` (oldest first). */
+/** Attendance summary for the `days` days ending at `endDate` (oldest first), from three queries in total. */
 export async function getAttendanceTrend(endDate: string, days = 7): Promise<TrendDay[]> {
   const dates = Array.from({ length: days }, (_, i) => addDays(endDate, i - (days - 1)));
-  const results = await Promise.all(dates.map((d) => getAttendance(d)));
-  return results.map((r, i) => ({ date: dates[i], onTime: r.summary.onTime, late: r.summary.late, missing: r.summary.missing, leave: r.summary.leave, dayOff: r.summary.dayOff, working: r.working }));
+  const { employees, punches, leaves } = await collections();
+  const [staff, punchRows, leaveRows] = await Promise.all([
+    employees.find({ active: true, startDate: { $lte: endDate } }, { projection: { _id: 1, dayOff: 1, startDate: 1 } }).toArray(),
+    punches.find({ date: { $gte: dates[0], $lte: endDate } }, { projection: { employee: 1, date: 1, checkIn: 1 } }).toArray(),
+    leaves.find({ status: "approved", startDate: { $lte: endDate }, endDate: { $gte: dates[0] } }, { projection: { employee: 1, startDate: 1, endDate: 1 } }).toArray(),
+  ]);
+  const punchAt = new Map(punchRows.map((p) => [`${p.employee}|${p.date}`, p.checkIn]));
+
+  return dates.map((date) => {
+    const day: TrendDay = { date, onTime: 0, late: 0, missing: 0, leave: 0, dayOff: 0, working: 0 };
+    for (const e of staff) {
+      if (e.startDate > date) continue;
+      const onLeave = leaveRows.some((l) => l.employee === e._id && l.startDate <= date && l.endDate >= date);
+      const st = statusFor(e.dayOff, date, punchAt.get(`${e._id}|${date}`), onLeave);
+      if (st === "on-time") day.onTime++; else if (st === "late") day.late++; else if (st === "missing") day.missing++; else if (st === "leave") day.leave++; else day.dayOff++;
+    }
+    day.working = day.onTime + day.late + day.missing;
+    return day;
+  });
 }

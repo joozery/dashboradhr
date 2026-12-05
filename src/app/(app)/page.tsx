@@ -31,7 +31,6 @@ export default async function OverviewPage() {
 
       <section className={s.hero} aria-labelledby="attendance-heading">
         <div className={s.heroContent}>
-          <span className={s.heroKicker}><span className={s.liveDot} /> สถานะการทำงานวันนี้</span>
           <h2 id="attendance-heading">สรุปการลงเวลาวันนี้<br /><span>{checkedIn} จาก {working} คน</span></h2>
           <div className={s.heroFooter}>
             <span className={s.heroRate}>{attendanceRate}% ลงเวลาแล้ว</span>

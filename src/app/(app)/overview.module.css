@@ -7,9 +7,7 @@
 
 .hero { display: flex; align-items: center; min-height: 215px; overflow: hidden; padding: 27px clamp(26px, 3vw, 38px); border-radius: 20px; background: linear-gradient(90deg, #15171b 0%, rgb(21 23 27 / .94) 36%, rgb(21 23 27 / .30) 72%, rgb(21 23 27 / .10) 100%), url("/attendance-banner-generated.webp") 70% center / cover no-repeat; color: #fff; }
 .heroContent { max-width: 630px; }
-.heroKicker { display: inline-flex; align-items: center; gap: 9px; color: #ffe971; font-size: 12px; font-weight: 700; }
-.liveDot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgb(255 216 0 / .14); }
-.hero h2 { margin-top: 12px; font-size: clamp(24px, 2.5vw, 32px); font-weight: 800; letter-spacing: -.035em; line-height: 1.28; }
+.hero h2 { font-size: clamp(24px, 2.5vw, 32px); font-weight: 800; letter-spacing: -.035em; line-height: 1.28; }
 .hero h2 span { color: var(--brand); }
 .heroFooter { display: flex; align-items: center; gap: 13px; margin-top: 17px; }
 .heroRate { padding: 8px 11px; border: 1px solid rgb(255 255 255 / .2); border-radius: 9px; background: rgb(255 255 255 / .09); color: #e8e9eb; font-size: 12px; font-weight: 700; white-space: nowrap; }

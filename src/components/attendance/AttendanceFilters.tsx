@@ -3,7 +3,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Field";
 import s from "@/components/employees/EmployeeFilters.module.css";
 
-type Props = { branches: { id: string; name: string }[]; values: { q?: string; branch?: string; status?: string; date?: string }; resultCount: number };
+type Props = { branches: { id: string; name: string }[]; values: { q?: string; branch?: string; status?: string; date?: string; range?: string }; resultCount: number };
 
 export function AttendanceFilters({ branches, values, resultCount }: Props) {
   const filtered = Boolean(values.q || values.branch);
@@ -11,6 +11,7 @@ export function AttendanceFilters({ branches, values, resultCount }: Props) {
     <form method="get" className={s.bar}>
       {values.date && <input type="hidden" name="date" value={values.date} />}
       {values.status && <input type="hidden" name="status" value={values.status} />}
+      {values.range && <input type="hidden" name="range" value={values.range} />}
       <div className={s.search}>
         <Search size={16} className={s.icon} />
         <Input name="q" defaultValue={values.q} placeholder="ค้นหาชื่อ ชื่อเล่น หรือรหัสพนักงาน" aria-label="ค้นหา" style={{ paddingLeft: 36 }} />
