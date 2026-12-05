@@ -32,3 +32,8 @@ export const tenure = (start: string, today = bangkokDate()) => {
   return [y && `${y} ปี`, m && `${m} เดือน`].filter(Boolean).join(" ") || "ไม่ถึงเดือน";
 };
 export const DAY_NAMES = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+
+/** "2026-03" → "มีนาคม 2569" */
+export const thaiMonth = (ym: string) =>
+  new Date(`${ym}-15T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, month: "long", year: "numeric" });
+export const isMonth = (s: unknown): s is string => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);

@@ -5,8 +5,9 @@ import { Table } from "@/components/ui/Table";
 import { LEAVE_TYPES } from "@/lib/config";
 import { bangkokDate } from "@/lib/format";
 import type { LeaveRow } from "@/lib/queries";
-import { LeaveDecision } from "./LeaveDecision";
-import { LeaveStatusBadge } from "./LeaveStatusBadge";
+import { DecisionActions } from "@/components/ui/DecisionActions";
+import { DecisionBadge } from "@/components/ui/DecisionBadge";
+import { decideLeave } from "@/app/(app)/leave/actions";
 import s from "./LeaveTable.module.css";
 
 const period = (a: string, b: string) => (a === b ? a : `${a} → ${b}`);
@@ -45,10 +46,10 @@ export function LeaveTable({ rows, canDecide }: { rows: LeaveRow[]; canDecide: b
                 {l.decisionNote && <span className={s.note}>หมายเหตุ: {l.decisionNote}</span>}
               </div>
             </td>
-            <td data-label="สถานะ"><LeaveStatusBadge status={l.status} /></td>
+            <td data-label="สถานะ"><DecisionBadge status={l.status} /></td>
             {canDecide && (
               <td data-stack={l.status === "pending" ? undefined : "hide"}>
-                {l.status === "pending" && <LeaveDecision id={l._id} />}
+                {l.status === "pending" && <DecisionActions id={l._id} decide={decideLeave} rejectTitle="ไม่อนุมัติใบลา" />}
               </td>
             )}
           </tr>

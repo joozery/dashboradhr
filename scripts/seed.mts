@@ -23,5 +23,19 @@ const samples = [
 for (const { _id, ...l } of samples) await db.collection("leaves").updateOne({ _id } as never, { $setOnInsert: l }, { upsert: true });
 await db.collection("leaves").createIndex({ employee: 1, startDate: -1 });
 await db.collection("leaves").createIndex({ status: 1 });
+// Sample requests, mirroring the employee app's mock advances / document requests.
+const at = (d: string) => `${d}T09:00:00.000Z`;
+const reqs = [
+  { _id: "rq-sample-1", employee: "e1", kind: "advance", amount: 1000, note: "", status: "approved", createdAt: at("2026-12-01"), decidedBy: "hr", decidedAt: at("2026-12-01") },
+  { _id: "rq-sample-2", employee: "e1", kind: "advance", amount: 800, note: "ค่ารักษาพยาบาล", status: "pending", createdAt: at("2026-12-02") },
+  { _id: "rq-sample-3", employee: "e3", kind: "advance", amount: 2000, note: "", status: "pending", createdAt: at("2026-12-03") },
+  { _id: "rq-sample-4", employee: "e1", kind: "certificate", certKind: "salary", purpose: "ยื่นกู้ธนาคาร", status: "approved", createdAt: at("2026-11-28"), decidedBy: "hr", decidedAt: at("2026-11-29") },
+  { _id: "rq-sample-5", employee: "e3", kind: "certificate", certKind: "work", purpose: "ยื่นขอวีซ่า", status: "pending", createdAt: at("2026-12-02") },
+  { _id: "rq-sample-6", employee: "e4", kind: "slip", month: "2026-05", status: "pending", createdAt: at("2026-12-02") },
+  { _id: "rq-sample-7", employee: "e5", kind: "advance", amount: 1500, note: "ค่าเทอมบุตร", status: "rejected", createdAt: at("2026-11-20"), decidedBy: "hr", decidedAt: at("2026-11-21"), decisionNote: "เบิกเกินสิทธิ์ในเดือนนี้" },
+];
+for (const { _id, ...r } of reqs) await db.collection("requests").updateOne({ _id } as never, { $setOnInsert: r }, { upsert: true });
+await db.collection("requests").createIndex({ status: 1, createdAt: -1 });
+await db.collection("requests").createIndex({ employee: 1 });
 console.log(`seeded ${data.branches.length} branches, ${data.employees.length} employees`);
 await client.close();

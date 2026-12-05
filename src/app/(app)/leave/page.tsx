@@ -2,9 +2,9 @@ import { CalendarCheck, CalendarClock, CalendarOff, Hourglass } from "lucide-rea
 import { AddLeaveDialog } from "@/components/leave/AddLeaveDialog";
 import { LeaveFilters } from "@/components/leave/LeaveFilters";
 import { LeaveTable } from "@/components/leave/LeaveTable";
-import { LeaveTabs } from "@/components/leave/LeaveTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
+import { StatusTabs } from "@/components/ui/StatusTabs";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { isLeaveType, type LeaveStatus } from "@/lib/config";
@@ -42,7 +42,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/leave">) {
         <StatCard icon={CalendarClock} label="วันลาเดือนนี้" value={stats.daysThisMonth} hint="เฉพาะที่อนุมัติแล้ว" />
         <StatCard icon={CalendarCheck} label="วันลาปีนี้" value={stats.daysThisYear} hint="เฉพาะที่อนุมัติแล้ว" />
       </StatGrid>
-      <LeaveTabs active={filter.status ?? "all"} counts={counts} keep={{ q, type: filter.type }} />
+      <StatusTabs basePath="/leave" active={filter.status ?? "all"} counts={counts} keep={{ q, type: filter.type }} />
       <LeaveFilters values={{ q, type: filter.type, status: filter.status }} resultCount={rows.length} />
       <LeaveTable rows={rows} canDecide={isHr} />
     </>

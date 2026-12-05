@@ -1,6 +1,6 @@
 import "server-only";
-import { SHIFT_START, type LeaveStatus, type LeaveType } from "./config";
-import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc } from "./db";
+import { SHIFT_START, type LeaveStatus, type LeaveType, type RequestKind } from "./config";
+import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc, type RequestDoc } from "./db";
 import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
 
 export type AttendanceStatus = "on-time" | "late" | "missing" | "day-off" | "leave";
@@ -143,4 +143,44 @@ export async function getLeaveUsage(employee: string) {
   const usage: Record<LeaveType, number> = { annual: 0, sick: 0, personal: 0, other: 0 };
   for (const l of rows) usage[l.type] += l.days;
   return usage;
+}
+
+export type RequestRow = { request: RequestDoc; employee?: EmployeeDoc };
+
+export async function getRequests(filter: { status?: LeaveStatus; kind?: RequestKind; q?: string }) {
+  const { requests, employees } = await collections();
+  const emps = await employees.find().toArray();
+  const byId = new Map(emps.map((e) => [e._id, e]));
+  const query: Record<string, unknown> = {};
+  if (filter.status) query.status = filter.status;
+  if (filter.kind) query.kind = filter.kind;
+  if (filter.q) {
+    const needle = filter.q.toLowerCase();
+    query.employee = { $in: emps.filter((e) => [e.code, e.firstName, e.lastName, e.nickname].some((v) => v.toLowerCase().includes(needle))).map((e) => e._id) };
+  }
+  const [rows, all] = await Promise.all([
+    requests.find(query).sort({ createdAt: -1 }).limit(200).toArray(),
+    requests.find({}, { projection: { status: 1 } }).toArray(),
+  ]);
+  const counts = { all: all.length, pending: 0, approved: 0, rejected: 0 };
+  for (const r of all) counts[r.status]++;
+  return { rows: rows.map((request): RequestRow => ({ request, employee: byId.get(request.employee) })), counts };
+}
+
+export async function getRequestStats() {
+  const { requests } = await collections();
+  const month = bangkokDate().slice(0, 7);
+  const all = await requests.find({}, { projection: { kind: 1, status: 1, amount: 1, createdAt: 1, decidedAt: 1 } }).toArray();
+  const pending = all.filter((r) => r.status === "pending");
+  return {
+    pending: pending.length,
+    pendingDocs: pending.filter((r) => r.kind !== "advance").length,
+    pendingAdvanceTotal: pending.filter((r) => r.kind === "advance").reduce((s, r) => s + (r.amount ?? 0), 0),
+    approvedAdvanceThisMonth: all.filter((r) => r.kind === "advance" && r.status === "approved" && (r.decidedAt ?? r.createdAt).startsWith(month)).reduce((s, r) => s + (r.amount ?? 0), 0),
+  };
+}
+
+export async function getPendingRequestCount() {
+  const { requests } = await collections();
+  return requests.countDocuments({ status: "pending" });
 }

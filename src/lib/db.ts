@@ -1,6 +1,6 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
-import type { LeaveStatus, LeaveType, Role } from "./config";
+import type { CertKind, LeaveStatus, LeaveType, RequestKind, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
@@ -38,6 +38,23 @@ export type LeaveDoc = {
   decisionNote?: string;
 };
 
+/** Advance pay, payslip re-issue and certificate requests share one collection; `kind` decides which fields apply. */
+export type RequestDoc = {
+  _id: string;
+  employee: string;
+  kind: RequestKind;
+  status: LeaveStatus;
+  createdAt: string; // ISO
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  amount?: number; // advance
+  note?: string; // advance
+  month?: string; // slip, YYYY-MM
+  certKind?: CertKind; // certificate
+  purpose?: string; // certificate
+};
+
 const cache = globalThis as typeof globalThis & { hrDashboardMongo?: Promise<Db> };
 
 async function connect() {
@@ -64,5 +81,6 @@ export async function collections() {
     employees: db.collection<EmployeeDoc>("employees"),
     punches: db.collection<PunchDoc>("punches"),
     leaves: db.collection<LeaveDoc>("leaves"),
+    requests: db.collection<RequestDoc>("requests"),
   };
 }
