@@ -10,6 +10,8 @@ export function Button({ variant = "primary", size = "md", className, ...rest }:
   return <button className={cx(s.btn, s[variant], s[size], className)} {...rest} />;
 }
 
-export function ButtonLink({ variant = "secondary", size = "md", className, href, ...rest }: Props & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
-  return <Link href={href} className={cx(s.btn, s[variant], s[size], className)} {...rest} />;
+/** `external` renders a plain <a> (use for file downloads / route handlers, which must not be client-navigated). */
+export function ButtonLink({ variant = "secondary", size = "md", className, href, external, ...rest }: Props & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; external?: boolean }) {
+  const cls = cx(s.btn, s[variant], s[size], className);
+  return external ? <a href={href} className={cls} {...rest} /> : <Link href={href} className={cls} {...rest} />;
 }

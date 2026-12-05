@@ -1,0 +1,48 @@
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Table } from "@/components/ui/Table";
+import { baht } from "@/lib/format";
+import { payrollTotals, type PayrollRow } from "@/lib/queries";
+import { AdjustDialog } from "./AdjustDialog";
+import { PayslipDialog } from "./PayslipDialog";
+import s from "./PayrollTable.module.css";
+
+export function PayrollTable({ rows, month, canEdit }: { rows: PayrollRow[]; month: string; canEdit: boolean }) {
+  if (rows.length === 0) return <EmptyState title="ไม่มีพนักงานในงวดนี้" />;
+  const t = payrollTotals(rows);
+  return (
+    <>
+      <Table>
+        <thead>
+          <tr>
+            <th>พนักงาน</th><th className="num">รายได้รวม</th><th className="num" data-priority="low">ประกันสังคม</th>
+            <th className="num" data-priority="low">เบิกล่วงหน้า</th><th className="num">หักขาด</th><th className="num">สุทธิ</th><th />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.employeeId}>
+              <td>
+                <div className={s.name}>{r.name}</div>
+                <div className={s.sub}>{r.code} · {r.branch}{r.adjustment?.note ? " · มีหมายเหตุ" : ""}</div>
+              </td>
+              <td className="num" data-label="รายได้รวม">{baht(r.slip.totalEarnings)}</td>
+              <td className="num" data-label="ประกันสังคม" data-priority="low">{baht(r.slip.sso)}</td>
+              <td className="num" data-label="เบิกล่วงหน้า" data-priority="low">{baht(r.slip.deductions[1].amount)}</td>
+              <td className="num" data-label={`หักขาด (${r.absentDays} วัน)`}>{baht(r.slip.absentDeduction)}</td>
+              <td className={`num ${s.net}`} data-label="สุทธิ">฿{baht(r.slip.net)}</td>
+              <td>
+                <div className={s.actions}>
+                  <PayslipDialog row={r} month={month} />
+                  {canEdit && <AdjustDialog row={r} month={month} />}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <p className={s.footer}>
+        รวม {rows.length} คน · รายได้รวม ฿{baht(t.earnings)} · ประกันสังคม ฿{baht(t.sso)} · เบิกล่วงหน้า ฿{baht(t.advances)} · <strong>จ่ายสุทธิ ฿{baht(t.net)}</strong>
+      </p>
+    </>
+  );
+}

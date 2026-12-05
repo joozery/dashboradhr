@@ -1,7 +1,8 @@
 import "server-only";
 import { SHIFT_START, type LeaveStatus, type LeaveType, type RequestKind } from "./config";
-import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc, type RequestDoc } from "./db";
+import { collections, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
 import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
+import { computePayslip, type Payslip } from "./payroll";
 
 export type AttendanceStatus = "on-time" | "late" | "missing" | "day-off" | "leave";
 export type AttendanceRow = { employee: EmployeeDoc; branch?: BranchDoc; checkIn: string | null; checkOut: string | null; status: AttendanceStatus };
@@ -184,3 +185,86 @@ export async function getPendingRequestCount() {
   const { requests } = await collections();
   return requests.countDocuments({ status: "pending" });
 }
+
+export type PayrollRow = {
+  employeeId: string;
+  code: string;
+  name: string;
+  branch: string;
+  absentDays: number; // effective (override or automatic)
+  autoAbsentDays: number;
+  leaveDays: number;
+  adjustment?: Pick<PayrollAdjustmentDoc, "commission" | "otherEarnings" | "otherDeductions" | "absentDays" | "note">;
+  slip: Payslip;
+};
+
+const monthEnd = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+};
+
+/** Live payroll for a month, or the frozen snapshot if the month has been closed. */
+export async function getPayroll(ym: string) {
+  const { employees, branches, punches, leaves, requests, adjustments, runs } = await collections();
+  const run = await runs.findOne({ _id: ym });
+  const end = monthEnd(ym);
+
+  if (run) {
+    const adjs = await adjustments.find({ month: ym }).toArray();
+    const adjBy = new Map(adjs.map((a) => [a.employee, a]));
+    const rows: PayrollRow[] = run.payslips.map((p) => ({
+      employeeId: p.employee, code: p.code, name: p.name, branch: p.branch, absentDays: p.absentDays, autoAbsentDays: p.absentDays, leaveDays: 0,
+      adjustment: adjBy.get(p.employee), slip: p.slip,
+    }));
+    return { rows, closed: { at: run.closedAt, by: run.closedBy }, noPunchData: false };
+  }
+
+  const today = bangkokDate();
+  const [staff, branchList, punchRows, leaveRows, advRows, adjRows] = await Promise.all([
+    employees.find({ active: true, startDate: { $lte: end } }).sort({ code: 1 }).toArray(),
+    branches.find().toArray(),
+    punches.find({ date: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, date: 1 } }).toArray(),
+    leaves.find({ status: "approved", startDate: { $lte: end }, endDate: { $gte: `${ym}-01` } }).toArray(),
+    requests.find({ kind: "advance", status: "approved", createdAt: { $gte: `${ym}-01`, $lt: `${addDays(end, 1)}` } }, { projection: { employee: 1, amount: 1 } }).toArray(),
+    adjustments.find({ month: ym }).toArray(),
+  ]);
+
+  const noPunchData = punchRows.length === 0;
+  const punched = new Set(punchRows.map((p) => `${p.employee}|${p.date}`));
+  const adjBy = new Map(adjRows.map((a) => [a.employee, a]));
+
+  const rows = staff.map((e): PayrollRow => {
+    let autoAbsent = 0;
+    let leaveDays = 0;
+    const last = end < today ? end : addDays(today, -1); // today isn't over yet
+    for (let d = e.startDate > `${ym}-01` ? e.startDate : `${ym}-01`; d <= last; d = addDays(d, 1)) {
+      if (weekday(d) === e.dayOff || punched.has(`${e._id}|${d}`)) continue;
+      if (leaveRows.some((l) => l.employee === e._id && l.startDate <= d && l.endDate >= d)) leaveDays++;
+      else autoAbsent++;
+    }
+    if (noPunchData) autoAbsent = 0; // no attendance recorded at all: never deduct automatically
+    const adj = adjBy.get(e._id);
+    const absentDays = adj?.absentDays ?? autoAbsent;
+    const slip = computePayslip({
+      salary: e.salary, allowance: e.positionAllowance,
+      commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0,
+      advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
+      absentDays,
+    });
+    return {
+      employeeId: e._id, code: e.code, name: `${e.prefix}${e.firstName} ${e.lastName}`,
+      branch: branchList.find((b) => b._id === e.branchId)?.name ?? "",
+      absentDays, autoAbsentDays: autoAbsent, leaveDays,
+      adjustment: adj && { commission: adj.commission, otherEarnings: adj.otherEarnings, otherDeductions: adj.otherDeductions, absentDays: adj.absentDays, note: adj.note },
+      slip,
+    };
+  });
+  return { rows, closed: undefined, noPunchData };
+}
+
+export const payrollTotals = (rows: PayrollRow[]) => ({
+  net: rows.reduce((s, r) => s + r.slip.net, 0),
+  earnings: rows.reduce((s, r) => s + r.slip.totalEarnings, 0),
+  sso: rows.reduce((s, r) => s + r.slip.sso, 0),
+  advances: rows.reduce((s, r) => s + (r.slip.deductions[1]?.amount ?? 0), 0),
+});

@@ -1,5 +1,6 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
+import type { Payslip } from "./payroll";
 import type { CertKind, LeaveStatus, LeaveType, RequestKind, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
@@ -55,6 +56,24 @@ export type RequestDoc = {
   purpose?: string; // certificate
 };
 
+/** Manual per-employee, per-month inputs. _id = `${YYYY-MM}|${employeeId}`. */
+export type PayrollAdjustmentDoc = {
+  _id: string;
+  month: string;
+  employee: string;
+  commission: number;
+  otherEarnings: number;
+  otherDeductions: number;
+  absentDays?: number; // overrides the automatic count when set
+  note: string;
+  updatedBy: string;
+  updatedAt: string;
+};
+
+export type PayslipSnapshot = { employee: string; code: string; name: string; branch: string; absentDays: number; slip: Payslip };
+/** A closed month: frozen payslips, so later edits to salaries or requests don't rewrite history. _id = YYYY-MM. */
+export type PayrollRunDoc = { _id: string; closedAt: string; closedBy: string; payslips: PayslipSnapshot[] };
+
 const cache = globalThis as typeof globalThis & { hrDashboardMongo?: Promise<Db> };
 
 async function connect() {
@@ -82,5 +101,7 @@ export async function collections() {
     punches: db.collection<PunchDoc>("punches"),
     leaves: db.collection<LeaveDoc>("leaves"),
     requests: db.collection<RequestDoc>("requests"),
+    adjustments: db.collection<PayrollAdjustmentDoc>("payrollAdjustments"),
+    runs: db.collection<PayrollRunDoc>("payrollRuns"),
   };
 }

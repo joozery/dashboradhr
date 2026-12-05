@@ -1,0 +1,5 @@
+.banner { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 14px; }
+.banner[data-tone="ok"] { background: var(--success-bg); color: var(--success); }
+.banner[data-tone="warn"] { background: var(--warning-bg); color: var(--warning); }
+.banner svg { flex-shrink: 0; margin-top: 3px; }
+.toolbar { display: flex; justify-content: flex-end; margin-bottom: 14px; }
