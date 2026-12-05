@@ -33,17 +33,10 @@ export default async function OverviewPage() {
         <div className={s.heroContent}>
           <span className={s.heroKicker}><span className={s.liveDot} /> สถานะการทำงานวันนี้</span>
           <h2 id="attendance-heading">สรุปการลงเวลาวันนี้<br /><span>{checkedIn} จาก {working} คน</span></h2>
-          <p>ดูภาพรวมการลงเวลาและติดตามพนักงานที่ยังไม่เช็กอินได้ในที่เดียว</p>
-          <Link className={s.heroLink} href="/attendance">ดูการลงเวลาทั้งหมด <ArrowUpRight size={17} aria-hidden="true" /></Link>
-        </div>
-        <div className={s.heroVisual}>
-          <div className={s.rateCircle} style={{ background: `conic-gradient(var(--brand) ${attendanceRate}%, rgb(255 255 255 / 0.14) 0)` }}>
-            <div className={s.rateInner}>
-              <strong>{attendanceRate}%</strong>
-              <span>ลงเวลาแล้ว</span>
-            </div>
+          <div className={s.heroFooter}>
+            <span className={s.heroRate}>{attendanceRate}% ลงเวลาแล้ว</span>
+            <Link className={s.heroLink} href="/attendance">ดูการลงเวลาทั้งหมด <ArrowUpRight size={17} aria-hidden="true" /></Link>
           </div>
-          <span className={s.rateCaption}>จากพนักงานที่ต้องทำงานวันนี้</span>
         </div>
       </section>
 

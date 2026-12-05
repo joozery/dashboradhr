@@ -1,0 +1,9 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.name { font-size: 16px; font-weight: 700; }
+.id { color: var(--muted); font-size: 12px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.stats dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.stats dd { margin: 2px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats dd span { font-size: 14px; font-weight: 500; color: var(--muted); }

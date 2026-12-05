@@ -1,4 +1,3 @@
-.sections { display: grid; gap: 32px; }
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { margin-bottom: 2px; font-size: 18px; font-weight: 700; }
-@media (max-width: 640px) { .head > :last-child { width: 100%; } .head > :last-child button { width: 100%; } }
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+.panel { display: grid; gap: 20px; min-width: 0; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 16px; } }

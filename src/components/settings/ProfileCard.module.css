@@ -1,0 +1,8 @@
+.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.who { flex: 1; min-width: 160px; }
+.name { font-size: 20px; font-weight: 700; }
+.username { color: var(--muted); font-size: 14px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--border); }
+.facts > div { display: grid; gap: 2px; }
+.facts dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.facts dd { margin: 0; font-weight: 600; }

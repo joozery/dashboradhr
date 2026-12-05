@@ -1,0 +1,4 @@
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.title { font-size: 18px; font-weight: 700; }
+.desc { margin-top: 2px; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) { .head > :last-child:not(:first-child) { width: 100%; } .head > :last-child:not(:first-child) button { width: 100%; } }

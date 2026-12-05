@@ -5,23 +5,16 @@
 .intro { margin-top: 4px; color: var(--muted); font-size: 14px; }
 .date { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: #525a66; font-size: 13px; white-space: nowrap; }
 
-.hero { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: center; gap: 32px; min-height: 300px; overflow: hidden; padding: clamp(28px, 3vw, 46px); border-radius: 24px; background: #17191d; color: #fff; }
-.hero::before { content: ""; position: absolute; z-index: -1; width: 650px; height: 650px; right: -160px; top: -290px; border-radius: 50%; background: radial-gradient(circle, rgb(255 216 0 / .23), transparent 65%); }
-.hero::after { content: ""; position: absolute; z-index: -1; inset: 0; opacity: .17; background: repeating-linear-gradient(135deg, transparent 0 52px, #fff 53px, transparent 54px); mask-image: linear-gradient(90deg, transparent 45%, #000); }
-.heroContent { position: relative; z-index: 1; max-width: 630px; }
+.hero { display: flex; align-items: center; min-height: 215px; overflow: hidden; padding: 27px clamp(26px, 3vw, 38px); border-radius: 20px; background: linear-gradient(90deg, #15171b 0%, rgb(21 23 27 / .94) 36%, rgb(21 23 27 / .30) 72%, rgb(21 23 27 / .10) 100%), url("/attendance-banner-generated.webp") 70% center / cover no-repeat; color: #fff; }
+.heroContent { max-width: 630px; }
 .heroKicker { display: inline-flex; align-items: center; gap: 9px; color: #ffe971; font-size: 12px; font-weight: 700; }
 .liveDot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgb(255 216 0 / .14); }
-.hero h2 { margin-top: 17px; font-size: clamp(28px, 3vw, 42px); font-weight: 800; letter-spacing: -.035em; line-height: 1.35; }
+.hero h2 { margin-top: 12px; font-size: clamp(24px, 2.5vw, 32px); font-weight: 800; letter-spacing: -.035em; line-height: 1.28; }
 .hero h2 span { color: var(--brand); }
-.heroContent > p { margin-top: 13px; color: #b8bdc6; font-size: 14px; }
-.heroLink { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 24px; padding: 10px 15px; border-radius: 10px; background: var(--brand); color: var(--ink); font-size: 13px; font-weight: 800; text-decoration: none; transition: background .15s, transform .15s; }
+.heroFooter { display: flex; align-items: center; gap: 13px; margin-top: 17px; }
+.heroRate { padding: 8px 11px; border: 1px solid rgb(255 255 255 / .2); border-radius: 9px; background: rgb(255 255 255 / .09); color: #e8e9eb; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.heroLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 9px; background: var(--brand); color: var(--ink); font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; transition: background .15s, transform .15s; }
 .heroLink:hover { background: #ffe74a; transform: translateY(-2px); }
-.heroVisual { display: grid; justify-items: center; gap: 12px; min-width: 205px; }
-.rateCircle { display: grid; place-items: center; width: 190px; aspect-ratio: 1; border-radius: 50%; }
-.rateInner { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 166px; aspect-ratio: 1; border-radius: 50%; background: #222428; }
-.rateInner strong { font-size: 49px; font-weight: 800; letter-spacing: -.06em; line-height: 1; font-variant-numeric: tabular-nums; }
-.rateInner span { margin-top: 5px; color: #adb3bc; font-size: 12px; }
-.rateCaption { color: #adb3bc; font-size: 12px; text-align: center; }
 
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 36px; }
 .metric { min-width: 0; min-height: 175px; padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: #fff; box-shadow: 0 6px 22px rgb(16 24 40 / .035); }
@@ -46,5 +39,5 @@
 
 @media (max-width: 1250px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1050px) { .grid { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .pageHeader { align-items: flex-start; flex-direction: column; gap: 14px; } .hero { flex-direction: column; align-items: stretch; min-height: 0; } .heroVisual { align-self: center; } .metrics { margin-bottom: 30px; } }
-@media (max-width: 500px) { .hero { border-radius: 18px; padding: 25px; } .hero h2 { font-size: 29px; } .heroVisual { display: none; } .metrics { gap: 10px; } .metric { min-height: 158px; padding: 14px; border-radius: 14px; } .metricIcon { margin-bottom: 10px; } .metric strong { font-size: 25px; } .metric .money { font-size: 20px; white-space: normal; overflow-wrap: anywhere; } .metricHint { font-size: 10px; } }
+@media (max-width: 700px) { .pageHeader { align-items: flex-start; flex-direction: column; gap: 14px; } .hero { background-image: linear-gradient(90deg, rgb(21 23 27 / .94), rgb(21 23 27 / .65)), url("/attendance-banner-generated.webp"); } .metrics { margin-bottom: 30px; } }
+@media (max-width: 500px) { .hero { min-height: 190px; border-radius: 18px; padding: 22px; } .hero h2 { font-size: 26px; } .heroFooter { flex-wrap: wrap; gap: 9px; } .metrics { gap: 10px; } .metric { min-height: 158px; padding: 14px; border-radius: 14px; } .metricIcon { margin-bottom: 10px; } .metric strong { font-size: 25px; } .metric .money { font-size: 20px; white-space: normal; overflow-wrap: anywhere; } .metricHint { font-size: 10px; } }
