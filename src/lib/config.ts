@@ -25,4 +25,16 @@ export type CertKind = keyof typeof CERT_KINDS;
 /** Same rules as the employee app's payroll.ts: SSO 5% of pay clamped to [1,650, 17,500]; unpaid absence = salary / 30 per day. */
 export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30 } as const;
 
-export const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต", "ออมสิน", "ซีไอเอ็มบี ไทย", "ยูโอบี", "อื่นๆ"] as const;
+/** Banks offered in the employee form. `logo` is a (white) glyph in public/banks-logo-master/th and `color` the brand colour it sits on (from banks.json). Stored value is `name`. */
+export const BANK_LIST: { name: string; logo?: string; color?: string }[] = [
+  { name: "กสิกรไทย", logo: "kbank", color: "#138f2d" }, { name: "ไทยพาณิชย์", logo: "scb", color: "#4e2e7f" }, { name: "กรุงเทพ", logo: "bbl", color: "#1e4598" }, { name: "กรุงไทย", logo: "ktb", color: "#1ba5e1" },
+  { name: "กรุงศรีอยุธยา", logo: "bay", color: "#fec43b" }, { name: "ทหารไทยธนชาต", logo: "ttb", color: "#1279be" }, { name: "ออมสิน", logo: "gsb", color: "#eb198d" }, { name: "ซีไอเอ็มบี ไทย", logo: "cimb", color: "#7e2f36" },
+  { name: "ยูโอบี", logo: "uob", color: "#0b3979" }, { name: "เกียรตินาคินภัทร", logo: "kk", color: "#199cc5" }, { name: "ทิสโก้", logo: "tisco", color: "#12549f" }, { name: "ธ.ก.ส.", logo: "baac", color: "#4b9b1d" },
+  { name: "อาคารสงเคราะห์", logo: "ghb", color: "#f57d23" }, { name: "อิสลามแห่งประเทศไทย", logo: "ibank", color: "#184615" }, { name: "ไทยเครดิต", logo: "tcrb", color: "#0a4ab3" },
+  { name: "แลนด์ แอนด์ เฮ้าส์", logo: "lhb", color: "#6d6e71" }, { name: "ไอซีบีซี (ไทย)", logo: "icbc", color: "#c50f1c" }, { name: "สแตนดาร์ดชาร์เตอร์ด (ไทย)", logo: "sc", color: "#0f6ea1" }, { name: "อื่นๆ" },
+];
+export const BANKS = BANK_LIST.map((b) => b.name);
+export const bankBrand = (name?: string) => {
+  const bank = BANK_LIST.find((b) => b.name === name);
+  return bank?.logo ? { src: `/banks-logo-master/th/${bank.logo}.svg`, color: bank.color ?? "#ffffff" } : undefined;
+};

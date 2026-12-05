@@ -30,7 +30,6 @@ export function UserDialog({ user }: { user?: UserRow }) {
             <Select name="role" defaultValue={user?.role ?? "executive"} disabled={user?.isSelf}>
               {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </Select>
-            {user?.isSelf && <input type="hidden" name="role" value={user.role} />}
           </Field>
           <Field label={user ? "ตั้งรหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)" : "รหัสผ่านเริ่มต้น (8 ตัวอักษรขึ้นไป)"} className={f.full}>
             <Input type="password" name="password" autoComplete="new-password" minLength={8} maxLength={100} required={!user} />

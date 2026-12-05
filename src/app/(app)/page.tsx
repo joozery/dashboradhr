@@ -1,10 +1,8 @@
-import { Clock, UserCheck, Users, Wallet } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, CalendarDays, Clock3, Users, UserRoundCheck, Wallet } from "lucide-react";
 import { AttendanceToday } from "@/components/overview/AttendanceToday";
 import { BranchHeadcount } from "@/components/overview/BranchHeadcount";
 import { MissingList } from "@/components/overview/MissingList";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatCard } from "@/components/ui/StatCard";
-import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { SHIFT_START } from "@/lib/config";
 import { bangkokDate, baht, thaiDate } from "@/lib/format";
@@ -17,23 +15,79 @@ export default async function OverviewPage() {
   const [attendance, headcount] = await Promise.all([getAttendance(today), getHeadcountByBranch()]);
   const { summary, working } = attendance;
   const checkedIn = summary.onTime + summary.late;
+  const attendanceRate = working > 0 ? Math.min(100, Math.round((checkedIn / working) * 100)) : 0;
+  const missing = attendance.items.filter((item) => item.status === "missing");
 
   return (
-    <>
-      <PageHeader title={`สวัสดี ${user.name}`} description={`ภาพรวมประจำวัน · ${thaiDate(today)}`} />
-      <StatGrid>
-        <StatCard icon={Users} tone="brand" label="พนักงานทั้งหมด" value={headcount.total} hint="ที่ยังทำงานอยู่" />
-        <StatCard icon={UserCheck} tone="success" label="ลงเวลาแล้ววันนี้" value={`${checkedIn}/${working}`} hint="ไม่นับพนักงานที่หยุด" />
-        <StatCard icon={Clock} tone="warning" label="มาสาย" value={summary.late} hint={`เข้างานหลัง ${SHIFT_START}`} />
-        <StatCard icon={Wallet} label="ฐานเงินเดือนรวม" value={`฿${baht(headcount.payroll)}`} hint="ต่อเดือน (รวมเงินประจำตำแหน่ง)" />
-      </StatGrid>
+    <div className={s.overview}>
+      <header className={s.pageHeader}>
+        <div>
+          <p className={s.eyebrow}>TYRE SPACE / HR OVERVIEW</p>
+          <h1>สวัสดี, {user.name}</h1>
+          <p className={s.intro}>ภาพรวมทีมงานและสิ่งที่ควรติดตามในวันนี้</p>
+        </div>
+        <div className={s.date}><CalendarDays size={17} aria-hidden="true" />{thaiDate(today)}</div>
+      </header>
+
+      <section className={s.hero} aria-labelledby="attendance-heading">
+        <div className={s.heroContent}>
+          <span className={s.heroKicker}><span className={s.liveDot} /> สถานะการทำงานวันนี้</span>
+          <h2 id="attendance-heading">สรุปการลงเวลาวันนี้<br /><span>{checkedIn} จาก {working} คน</span></h2>
+          <p>ดูภาพรวมการลงเวลาและติดตามพนักงานที่ยังไม่เช็กอินได้ในที่เดียว</p>
+          <Link className={s.heroLink} href="/attendance">ดูการลงเวลาทั้งหมด <ArrowUpRight size={17} aria-hidden="true" /></Link>
+        </div>
+        <div className={s.heroVisual}>
+          <div className={s.rateCircle} style={{ background: `conic-gradient(var(--brand) ${attendanceRate}%, rgb(255 255 255 / 0.14) 0)` }}>
+            <div className={s.rateInner}>
+              <strong>{attendanceRate}%</strong>
+              <span>ลงเวลาแล้ว</span>
+            </div>
+          </div>
+          <span className={s.rateCaption}>จากพนักงานที่ต้องทำงานวันนี้</span>
+        </div>
+      </section>
+
+      <section className={s.metrics} aria-label="ตัวเลขสำคัญ">
+        <div className={s.metric}>
+          <span className={`${s.metricIcon} ${s.yellow}`}><Users size={21} aria-hidden="true" /></span>
+          <p>พนักงานทั้งหมด</p>
+          <strong>{headcount.total}<small> คน</small></strong>
+          <span className={s.metricHint}>พนักงานที่ยังทำงานอยู่</span>
+        </div>
+        <div className={s.metric}>
+          <span className={`${s.metricIcon} ${s.green}`}><UserRoundCheck size={21} aria-hidden="true" /></span>
+          <p>มาตรงเวลา</p>
+          <strong>{summary.onTime}<small> คน</small></strong>
+          <span className={s.metricHint}>จาก {working} คนที่มีกำหนดทำงาน</span>
+        </div>
+        <div className={s.metric}>
+          <span className={`${s.metricIcon} ${s.orange}`}><Clock3 size={21} aria-hidden="true" /></span>
+          <p>มาสายวันนี้</p>
+          <strong>{summary.late}<small> คน</small></strong>
+          <span className={s.metricHint}>เข้างานหลัง {SHIFT_START}</span>
+        </div>
+        <div className={s.metric}>
+          <span className={`${s.metricIcon} ${s.blue}`}><Wallet size={21} aria-hidden="true" /></span>
+          <p>ฐานเงินเดือนรวม</p>
+          <strong className={s.money}>฿{baht(headcount.payroll)}</strong>
+          <span className={s.metricHint}>ต่อเดือน รวมเงินประจำตำแหน่ง</span>
+        </div>
+      </section>
+
+      <div className={s.sectionHeading}>
+        <div>
+          <p className={s.eyebrow}>DAILY OPERATIONS</p>
+          <h2>ติดตามงานวันนี้</h2>
+        </div>
+        <Link href="/employees">ดูพนักงานทั้งหมด <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </div>
       <div className={s.grid}>
         <div className={s.stack}>
           <AttendanceToday summary={summary} working={working} />
           <BranchHeadcount branches={headcount.branches} />
         </div>
-        <MissingList rows={attendance.items.filter((i) => i.status === "missing")} />
+        <MissingList rows={missing} />
       </div>
-    </>
+    </div>
   );
 }

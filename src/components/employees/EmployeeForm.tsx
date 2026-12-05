@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { createEmployee, updateEmployee, type EmployeeFormState } from "@/app/(app)/employees/actions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { BANKS } from "@/lib/config";
+import { BANK_LIST, bankBrand } from "@/lib/config";
 import { DAY_NAMES } from "@/lib/format";
 import { randomPassword } from "@/lib/random-password";
 import { useServerForm } from "@/lib/use-server-form";
@@ -66,7 +66,7 @@ export function EmployeeForm({ branches, values, successHref, cancelHref }: { br
         <legend>เงินเดือนและบัญชีธนาคาร</legend>
         <Field label="เงินเดือน (บาท)"><Input type="number" name="salary" min={0} defaultValue={v?.salary} required /></Field>
         <Field label="ค่าตำแหน่ง (บาท)"><Input type="number" name="positionAllowance" min={0} defaultValue={v?.positionAllowance ?? 0} /></Field>
-        <Field label="ธนาคาร"><Select name="bankName" defaultValue={v?.bankName ?? ""}><option value="">ไม่ระบุ</option>{BANKS.map((b) => <option key={b}>{b}</option>)}</Select></Field>
+        <Field label="ธนาคาร"><Select name="bankName" defaultValue={v?.bankName ?? ""}><option value="">ไม่ระบุ</option>{BANK_LIST.map((b) => <option key={b.name} value={b.name} data-logo={bankBrand(b.name)?.src} data-color={bankBrand(b.name)?.color}>{b.name}</option>)}</Select></Field>
         <Field label="เลขบัญชี"><Input name="bankAccount" defaultValue={v?.bankAccount} inputMode="numeric" maxLength={20} autoComplete="off" /></Field>
       </fieldset>
 

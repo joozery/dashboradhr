@@ -5,6 +5,7 @@ import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog"
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { BankLabel } from "@/components/ui/BankLabel";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DescriptionList } from "@/components/ui/DescriptionList";
@@ -26,7 +27,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const isHr = canManage(user.role);
 
   const idCard = formatIdCard(e.idCard);
-  const bank = e.bankAccount ? `${e.bankName ?? ""} ${e.bankAccount}`.trim() : "–";
+  const bank = e.bankAccount ? <BankLabel name={e.bankName} account={e.bankAccount} /> : "–";
 
   return (
     <>
