@@ -1,10 +1,11 @@
-import { Plus } from "lucide-react";
-import { AddEmployeeForm } from "@/components/employees/AddEmployeeForm";
+import { Banknote, UserCheck, UserMinus, Users } from "lucide-react";
+import { AddEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
 import { EmployeeFilters } from "@/components/employees/EmployeeFilters";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
-import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
 import { requireUser } from "@/lib/auth";
+import { baht } from "@/lib/format";
 import { getEmployees } from "@/lib/queries";
 import s from "./employees.module.css";
 
@@ -14,21 +15,24 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const user = await requireUser();
   const sp = await searchParams;
   const filter = { q: one(sp.q), branchId: one(sp.branchId), status: one(sp.status) };
-  const { employees, branches, activeCount } = await getEmployees(filter);
-  const canEdit = user.role === "hr";
+  const { employees, branches, stats } = await getEmployees(filter);
   const branchOptions = branches.map((b) => ({ id: b._id, name: b.name }));
 
   return (
     <>
-      <PageHeader title="พนักงาน" description={`ทำงานอยู่ ${activeCount} คน${canEdit ? "" : " · โหมดดูอย่างเดียว"}`} />
-      <EmployeeFilters branches={branchOptions} values={filter} />
-      <EmployeeTable employees={employees} branches={branches} canEdit={canEdit} />
-      {canEdit && (
-        <details className={s.add}>
-          <summary className={s.summary}><Plus size={16} />เพิ่มพนักงานใหม่</summary>
-          <Card className={s.addCard}><AddEmployeeForm branches={branchOptions} /></Card>
-        </details>
-      )}
+      <PageHeader
+        title="พนักงาน"
+        description={user.role === "hr" ? "จัดการข้อมูลพนักงานทุกสาขา" : "ข้อมูลพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
+        actions={user.role === "hr" ? <AddEmployeeDialog branches={branchOptions} /> : undefined}
+      />
+      <div className={s.stats}>
+        <StatCard icon={Users} label="พนักงานทั้งหมด" value={stats.total} />
+        <StatCard icon={UserCheck} tone="success" label="ทำงานอยู่" value={stats.active} />
+        <StatCard icon={UserMinus} label="ออกแล้ว" value={stats.inactive} />
+        <StatCard icon={Banknote} tone="brand" label="เงินเดือนเฉลี่ย" value={`฿${baht(stats.avgSalary)}`} hint="เฉพาะคนที่ทำงานอยู่" />
+      </div>
+      <EmployeeFilters branches={branchOptions} values={filter} resultCount={employees.length} />
+      <EmployeeTable employees={employees} branches={branches} />
     </>
   );
 }

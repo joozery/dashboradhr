@@ -1,3 +1,4 @@
 .avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: var(--brand-soft); color: #7a5b00; font-weight: 700; }
 .md { width: 36px; height: 36px; }
 .sm { width: 28px; height: 28px; font-size: 13px; }
+.lg { width: 56px; height: 56px; font-size: 22px; }

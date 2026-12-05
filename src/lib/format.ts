@@ -22,3 +22,13 @@ export const addDays = (date: string, days: number) => {
 
 export const thaiDate = (date: string) =>
   new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+/** "2 ปี 8 เดือน" between a YYYY-MM-DD start date and today. */
+export const tenure = (start: string, today = bangkokDate()) => {
+  const [sy, sm] = start.split("-").map(Number);
+  const [ty, tm] = today.split("-").map(Number);
+  const months = Math.max(0, (ty - sy) * 12 + (tm - sm) - (today.slice(8) < start.slice(8) ? 1 : 0));
+  const y = Math.floor(months / 12), m = months % 12;
+  return [y && `${y} ปี`, m && `${m} เดือน`].filter(Boolean).join(" ") || "ไม่ถึงเดือน";
+};
+export const DAY_NAMES = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];

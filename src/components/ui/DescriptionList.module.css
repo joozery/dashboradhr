@@ -1,0 +1,5 @@
+.list { margin: 0; }
+.row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.row:last-child { border-bottom: 0; padding-bottom: 0; }
+.row dt { color: var(--muted); }
+.row dd { margin: 0; font-weight: 500; text-align: right; }

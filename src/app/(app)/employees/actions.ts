@@ -8,7 +8,10 @@ import { isDuplicateKey } from "@/lib/mongo-errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-export async function addEmployee(_prev: string, formData: FormData): Promise<string> {
+export type AddEmployeeState = { error: string; saved: number };
+
+export async function addEmployee(_prev: AddEmployeeState, formData: FormData): Promise<AddEmployeeState> {
+  const fail = (error: string): AddEmployeeState => ({ error, saved: _prev.saved });
   await requireUser(["hr"]);
   const { employees, branches } = await collections();
 
@@ -17,12 +20,12 @@ export async function addEmployee(_prev: string, formData: FormData): Promise<st
   const salary = Number(text(formData, "salary"));
   const dayOff = Number(text(formData, "dayOff"));
   const branchId = text(formData, "branchId");
-  if (!/^[A-Z0-9-]{3,20}$/.test(code)) return "รหัสพนักงานไม่ถูกต้อง (ใช้ A-Z, 0-9 และ - เท่านั้น)";
-  if (!text(formData, "firstName") || !text(formData, "lastName")) return "กรุณากรอกชื่อและนามสกุล";
-  if (!isDate(startDate)) return "วันเริ่มงานไม่ถูกต้อง";
-  if (!Number.isFinite(salary) || salary < 0) return "เงินเดือนไม่ถูกต้อง";
-  if (!Number.isInteger(dayOff) || dayOff < 0 || dayOff > 6) return "วันหยุดไม่ถูกต้อง";
-  if (!(await branches.findOne({ _id: branchId }))) return "ไม่พบสาขานี้";
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) return fail("รหัสพนักงานไม่ถูกต้อง (ใช้ A-Z, 0-9 และ - เท่านั้น)");
+  if (!text(formData, "firstName") || !text(formData, "lastName")) return fail("กรุณากรอกชื่อและนามสกุล");
+  if (!isDate(startDate)) return fail("วันเริ่มงานไม่ถูกต้อง");
+  if (!Number.isFinite(salary) || salary < 0) return fail("เงินเดือนไม่ถูกต้อง");
+  if (!Number.isInteger(dayOff) || dayOff < 0 || dayOff > 6) return fail("วันหยุดไม่ถูกต้อง");
+  if (!(await branches.findOne({ _id: branchId }))) return fail("ไม่พบสาขานี้");
 
   const doc: EmployeeDoc = {
     _id: `e${Date.now().toString(36)}`,
@@ -43,11 +46,11 @@ export async function addEmployee(_prev: string, formData: FormData): Promise<st
   try {
     await employees.insertOne(doc);
   } catch (error) {
-    if (isDuplicateKey(error)) return `รหัส ${code} ถูกใช้แล้ว`;
+    if (isDuplicateKey(error)) return fail(`รหัส ${code} ถูกใช้แล้ว`);
     throw error;
   }
   revalidatePath("/employees");
-  return "";
+  return { error: "", saved: Date.now() };
 }
 
 export async function setActive(id: string, active: boolean) {
@@ -55,4 +58,5 @@ export async function setActive(id: string, active: boolean) {
   const { employees } = await collections();
   await employees.updateOne({ _id: id }, { $set: { active } });
   revalidatePath("/employees");
+  revalidatePath(`/employees/${id}`);
 }

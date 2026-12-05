@@ -1,0 +1,10 @@
+.person { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.person:hover .name { text-decoration: underline; }
+.name { display: block; font-weight: 600; }
+.nick { font-weight: 400; color: var(--muted); }
+.code { display: block; font-size: 12px; color: var(--muted); }
+.branch { display: inline-block; padding: 2px 10px; border-radius: 6px; background: #f1f3f6; font-size: 13px; }
+.inactive { opacity: 0.6; }
+.go { width: 40px; text-align: right; }
+.go a { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--subtle); }
+.go a:hover { background: #eef0f3; color: var(--text); }

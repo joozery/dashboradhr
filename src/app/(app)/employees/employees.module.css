@@ -1,4 +1,1 @@
-.add { margin-top: 20px; }
-.summary { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: var(--radius-sm); background: var(--brand); font-weight: 600; cursor: pointer; list-style: none; }
-.summary::-webkit-details-marker { display: none; }
-.addCard { margin-top: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
