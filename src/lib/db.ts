@@ -19,6 +19,8 @@ export type TaskDoc = {
 export type DailyReportDoc = { _id: string; employee: string; date: string; text: string; attachment?: FileRef; createdAt: string; updatedAt: string };
 /** HR-only history entry on an employee: appraisal, warning, salary change, status change, note. `score` 1-5 for appraisals. */
 export type EmployeeRecordDoc = { _id: string; employee: string; kind: RecordKind; date: string; text: string; score?: number; by: string; createdAt: string };
+/** Company news shown to every employee in the app (home card + notifications). */
+export type AnnouncementDoc = { _id: string; title: string; body: string; createdBy: string; createdAt: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
 export type FileRef = { key: string; name: string; type: string; size: number }; // object in the S3/R2 bucket, see lib/storage.ts
 export type EmployeeFileDoc = { id: string; kind: keyof typeof EMPLOYEE_DOC_KINDS; title: string; file: FileRef; uploadedAt: string; uploadedBy: string };
@@ -143,6 +145,7 @@ export async function collections() {
     holidays: db.collection<HolidayDoc>("holidays"),
     settings: db.collection<SettingDoc>("settings"),
     tasks: db.collection<TaskDoc>("tasks"),
+    announcements: db.collection<AnnouncementDoc>("announcements"),
     employeeRecords: db.collection<EmployeeRecordDoc>("employeeRecords"),
     dailyReports: db.collection<DailyReportDoc>("dailyReports"),
     employees: db.collection<EmployeeDoc>("employees"),

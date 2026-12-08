@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarHeart, Banknote, CalendarOff, FileText, LayoutDashboard, ClipboardList, Settings, ScrollText, Users } from "lucide-react";
+import { CalendarCheck, CalendarHeart, Banknote, CalendarOff, FileText, LayoutDashboard, ClipboardList, Megaphone, Settings, ScrollText, Users } from "lucide-react";
 import { cx } from "@/lib/cx";
 import s from "./Sidebar.module.css";
 
@@ -15,6 +15,7 @@ const items = [
   { href: "/requests", label: "คำขอ", icon: FileText },
   { href: "/tasks", label: "งาน", icon: ClipboardList },
   { href: "/payroll", label: "เงินเดือน", icon: Banknote },
+  { href: "/announcements", label: "ข่าวสาร", icon: Megaphone },
   { href: "/holidays", label: "วันหยุดบริษัท", icon: CalendarHeart },
   { href: "/settings", label: "ตั้งค่า", icon: Settings },
 ];
