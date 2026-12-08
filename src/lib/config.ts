@@ -24,7 +24,7 @@ export const CERT_KINDS = { work: "หนังสือรับรองกา
 export type CertKind = keyof typeof CERT_KINDS;
 
 /** Same rules as the employee app's payroll.ts: SSO 5% of pay clamped to [1,650, 17,500]; unpaid absence = salary / 30 per day. */
-export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30, hoursPerDay: 8 } as const;
+export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30 } as const;
 
 /** Banks offered in the employee form. `logo` is a (white) glyph in public/banks-logo-master/th and `color` the brand colour it sits on (from banks.json). Stored value is `name`. */
 export const BANK_LIST: { name: string; logo?: string; color?: string }[] = [
