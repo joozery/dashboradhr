@@ -1,3 +1,4 @@
+import { ProofUpload } from "./ProofUpload";
 import { decideRequest } from "@/app/(app)/requests/actions";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -47,7 +48,10 @@ export function RequestTable({ rows, canDecide }: { rows: RequestRow[]; canDecid
               </div>
             </td>
             {canDecide && (
-              <td data-stack={r.status === "pending" ? undefined : "hide"}>
+              <td data-stack={r.status === "pending" || r.kind === "advance" ? undefined : "hide"}>
+                {r.status === "approved" && r.kind === "advance" && (
+                  <div className={s.block}><ProofUpload id={r._id} hasProof={Boolean(r.proof)} />{r.proof && <a href={`/requests/${r._id}/proof`} target="_blank" rel="noreferrer" className={s.note}>📎 ดูสลิปโอน</a>}</div>
+                )}
                 {r.status === "pending" && <DecisionActions id={r._id} decide={decideRequest} rejectTitle="ไม่อนุมัติคำขอ" />}
               </td>
             )}

@@ -28,6 +28,7 @@ export function LeaveForm({ employees, successHref, cancelHref }: { employees: {
       <Field label="ตั้งแต่วันที่"><Input type="date" name="startDate" required /></Field>
       <Field label="ถึงวันที่"><Input type="date" name="endDate" required /></Field>
       <Field label="เหตุผล" className={s.full}><Input name="reason" maxLength={300} placeholder="เช่น ไข้หวัด มีใบรับรองแพทย์" /></Field>
+      <Field label="แนบใบรับรองแพทย์/เอกสาร (ไม่บังคับ · JPG, PNG, PDF ไม่เกิน 4 MB)" className={s.full}><Input type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></Field>
       <label className={`${s.full} ${s.check}`}>
         <input type="checkbox" name="approveNow" defaultChecked /> อนุมัติทันที (บันทึกแทนพนักงาน)
       </label>

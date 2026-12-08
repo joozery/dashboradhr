@@ -96,6 +96,7 @@ export type RequestDoc = {
   fixDate?: string; // punch correction: day, and the corrected Bangkok times HH:mm (reason in `note`)
   fixIn?: string;
   fixOut?: string;
+  proof?: FileRef; // advance: bank transfer slip attached by HR after approval
 };
 
 /** Manual per-employee, per-month inputs. _id = `${YYYY-MM}|${employeeId}`. */

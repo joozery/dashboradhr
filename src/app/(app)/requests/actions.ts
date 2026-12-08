@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
 import { bangkokDate, isDate, isMonth } from "@/lib/format";
+import { deleteFile, uploadFile } from "@/lib/storage";
 import { advanceHeadroom, getWorkSettings, isTime } from "@/lib/work-settings";
 
 const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
@@ -94,6 +95,25 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
 
   await requests.insertOne(doc);
   await audit("request.create", employee._id, `${kind}${approveNow ? " (อนุมัติทันที)" : ""}`);
+  refresh();
+  return { error: "", saved: Date.now() };
+}
+
+/** HR attaches the bank transfer slip to an approved cash advance; the employee can open it in the app. */
+export async function attachTransferProof(prev: CreateRequestState, formData: FormData): Promise<CreateRequestState> {
+  const user = await requireUser(MANAGERS);
+  const fail = (error: string): CreateRequestState => ({ error, saved: prev.saved });
+  const id = String(formData.get("id") ?? "");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return fail("กรุณาเลือกไฟล์");
+  const { requests } = await collections();
+  const req = await requests.findOne({ _id: id, kind: "advance", status: "approved" });
+  if (!req) return fail("แนบหลักฐานได้เฉพาะคำขอเบิกที่อนุมัติแล้ว");
+  let proof;
+  try { proof = await uploadFile(`proof/${req.employee}`, file); } catch (error) { return fail(error instanceof Error ? error.message : "อัปโหลดไฟล์ไม่สำเร็จ"); }
+  await requests.updateOne({ _id: id }, { $set: { proof } });
+  if (req.proof) await deleteFile(req.proof.key).catch(() => undefined);
+  await audit("request.proof", id, `${user.id} · ${proof.name}`);
   refresh();
   return { error: "", saved: Date.now() };
 }

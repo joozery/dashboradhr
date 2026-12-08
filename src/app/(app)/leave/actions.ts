@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { audit } from "@/lib/audit";
+import { uploadFile } from "@/lib/storage";
 import { requireUser } from "@/lib/auth";
 import { isLeaveType, LEAVE_TYPES, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type LeaveDoc } from "@/lib/db";
@@ -88,6 +89,10 @@ export async function createLeave(prev: CreateLeaveState, formData: FormData): P
     createdAt: now,
     ...(approveNow ? { decidedBy: user.id, decidedAt: now } : {}),
   };
+  const file = formData.get("file");
+  if (file instanceof File && file.size > 0) {
+    try { doc.attachment = await uploadFile(`leave/${employeeId}`, file); } catch (error) { return fail(error instanceof Error ? error.message : "อัปโหลดไฟล์ไม่สำเร็จ"); }
+  }
   await leaves.insertOne(doc);
   await audit("leave.create", employeeId, `${type} ${startDate} ถึง ${endDate} (${days} วัน)${approveNow ? " อนุมัติทันที" : ""}`);
   refresh();
