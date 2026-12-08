@@ -1,94 +1,207 @@
 "use client";
 
-import { useState } from "react";
+import { Building2, FileText, PenLine, ReceiptText, RotateCcw, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { saveDocumentSettings, type FormState } from "@/app/(app)/documents/actions";
+import { useConfirm, useToast } from "@/components/feedback/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
-import type { CertText, DocSettings } from "@/lib/doc-settings";
+import { DEFAULT_DOCS, type DocSettings } from "@/lib/doc-settings";
 import { fillTemplate, SAMPLE_VARS, TEMPLATE_VARS } from "@/lib/doc-template";
 import { useServerForm } from "@/lib/use-server-form";
-import f from "@/components/leave/LeaveForm.module.css";
-import hf from "@/components/holidays/HolidayForm.module.css";
+import { CertificatePreview, SlipPreview } from "./DocumentPreview";
+import s from "./DocumentSettings.module.css";
 
 const initial: FormState = { error: "", saved: 0 };
-const area: React.CSSProperties = { width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border-strong)", font: "inherit", lineHeight: 1.7, resize: "vertical" };
-const h3: React.CSSProperties = { gridColumn: "1 / -1", fontSize: 15, fontWeight: 700, margin: "12px 0 0", paddingTop: 16, borderTop: "1px solid var(--border)" };
-const paper: React.CSSProperties = { background: "#fff", color: "#000", border: "1px solid var(--border)", borderRadius: 6, padding: "18px 22px", fontSize: 13, lineHeight: 1.9, boxShadow: "0 1px 6px #0000001a" };
 
-function Cert({ kind, title, init, canEdit, signer }: { kind: "Work" | "Salary"; title: string; init: CertText; canEdit: boolean; signer: DocSettings["signer"] }) {
-  const [t, setT] = useState(init.title);
-  const [b, setB] = useState(init.body);
+type V = {
+  companyName: string; companyAddress: string; taxId: string; phone: string;
+  signerName: string; signerTitle: string;
+  certWorkTitle: string; certWorkBody: string; certSalaryTitle: string; certSalaryBody: string;
+  slipTitle: string; slipFooter: string; receiverLabel: string; payerLabel: string;
+};
+const toV = (d: DocSettings): V => ({
+  companyName: d.company.name, companyAddress: d.company.address, taxId: d.company.taxId, phone: d.company.phone,
+  signerName: d.signer.name, signerTitle: d.signer.title,
+  certWorkTitle: d.certificate.work.title, certWorkBody: d.certificate.work.body, certSalaryTitle: d.certificate.salary.title, certSalaryBody: d.certificate.salary.body,
+  slipTitle: d.slip.title, slipFooter: d.slip.footer, receiverLabel: d.slip.receiverLabel, payerLabel: d.slip.payerLabel,
+});
+const DEFAULTS = toV(DEFAULT_DOCS);
+
+type TabKey = "letterhead" | "signature" | "work" | "salary" | "slip";
+const TABS: { key: TabKey; label: string; icon: typeof FileText; fields: (keyof V)[]; blurb: string }[] = [
+  { key: "letterhead", label: "หัวกระดาษ", icon: Building2, fields: ["companyName", "companyAddress", "taxId", "phone"], blurb: "ข้อมูลบริษัทที่แสดงบนหัวเอกสารทุกฉบับ" },
+  { key: "signature", label: "ผู้ลงนาม", icon: PenLine, fields: ["signerName", "signerTitle"], blurb: "ชื่อ ตำแหน่ง และรูปลายเซ็นของผู้ลงนาม" },
+  { key: "work", label: "รับรองการทำงาน", icon: FileText, fields: ["certWorkTitle", "certWorkBody"], blurb: "หัวเรื่องและเนื้อความของหนังสือรับรองการทำงาน" },
+  { key: "salary", label: "รับรองเงินเดือน", icon: FileText, fields: ["certSalaryTitle", "certSalaryBody"], blurb: "หัวเรื่องและเนื้อความของหนังสือรับรองเงินเดือน" },
+  { key: "slip", label: "สลิป", icon: ReceiptText, fields: ["slipTitle", "receiverLabel", "payerLabel", "slipFooter"], blurb: "หัวเอกสาร ป้ายช่องลายเซ็น และข้อความท้ายสลิป" },
+];
+
+function ImageField({ title, hint, current, nameFile, nameRemove, onPreview, remove, setRemove, disabled }: {
+  title: string; hint: string; current?: string; nameFile: string; nameRemove: string; onPreview: (url: string | undefined) => void; remove: boolean; setRemove: (v: boolean) => void; disabled: boolean;
+}) {
+  const [picked, setPicked] = useState<string | undefined>();
+  const [fileName, setFileName] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const shown = remove ? undefined : picked ?? current;
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked); }, [picked]);
+  useEffect(() => { onPreview(shown); }, [shown, onPreview]);
   return (
-    <>
-      <h3 style={h3}>{title}</h3>
-      <Field label="หัวเรื่อง" className={f.full}><Input name={`cert${kind}Title`} value={t} onChange={(e) => setT(e.target.value)} disabled={!canEdit} maxLength={120} required /></Field>
-      <Field label="เนื้อหา (ขึ้นบรรทัดใหม่ = ย่อหน้าใหม่ · ใส่ **ข้อความ** เพื่อทำตัวหนา)" className={f.full}>
-        <textarea name={`cert${kind}Body`} value={b} onChange={(e) => setB(e.target.value)} rows={9} disabled={!canEdit} maxLength={4000} required style={area} />
-      </Field>
-      <div className={f.full}>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>ตัวอย่างเอกสาร (ใช้ข้อมูลสมมติ)</div>
-        <div style={paper}>
-          <div style={{ textAlign: "center", fontWeight: 700, fontSize: 15, margin: "4px 0 10px" }}>{t}</div>
-          {fillTemplate(b, SAMPLE_VARS).map((segs, i) => (
-            <p key={i} style={{ margin: "0 0 6px", textIndent: 32 }}>{segs.map((s, j) => (s.bold ? <b key={j}>{s.text}</b> : s.text))}</p>
-          ))}
-          <div style={{ textAlign: "right", marginTop: 18 }}>({signer.name}) · {signer.title}</div>
+    <div className={s.upload}>
+      <div className={s.thumb}>{shown ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={shown} alt="" /> : "ยังไม่มีรูป"}</div>
+      <div className={s.uploadBody}>
+        <div className={s.uploadTitle}>{title}</div>
+        <p className={s.hint}>{hint}</p>
+        <div className={s.uploadActions}>
+          <input ref={input} className={s.file} type="file" name={nameFile} accept="image/png,image/jpeg,image/webp" disabled={disabled}
+            onChange={(e) => { const f = e.target.files?.[0]; setPicked(f ? URL.createObjectURL(f) : undefined); setFileName(f?.name ?? ""); if (f) setRemove(false); }} />
+          <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => input.current?.click()}><Upload size={14} />{shown ? "เปลี่ยนรูป" : "เลือกรูป"}</Button>
+          {fileName && <span className={s.hint}>{fileName}</span>}
+          {(current || picked) && !disabled && (
+            <label className={s.check}>
+              <input type="checkbox" name={nameRemove} checked={remove} onChange={(e) => { setRemove(e.target.checked); if (e.target.checked) { setPicked(undefined); setFileName(""); if (input.current) input.current.value = ""; } }} /> ลบรูปนี้
+            </label>
+          )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-export function DocumentSettingsForm({ docs, canEdit }: { docs: DocSettings; canEdit: boolean }) {
+export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: DocSettings; canEdit: boolean; assetVersion: string }) {
+  const toast = useToast();
+  const confirm = useConfirm();
   const { state, pending, formProps } = useServerForm(saveDocumentSettings, initial, undefined, "บันทึกการตั้งค่าเอกสารแล้ว");
-  const [signerName, setSignerName] = useState(docs.signer.name);
-  const [signerTitle, setSignerTitle] = useState(docs.signer.title);
-  const [v] = useState(() => Date.now()); // cache-bust the previews after a save (the page remounts this form)
+  const saved = useMemo(() => toV(docs), [docs]);
+  const [v, setV] = useState<V>(saved);
+  const [tab, setTab] = useState<TabKey>("letterhead");
+  const ver = `?v=${assetVersion}`;
+  const curLogo = docs.logo ? `/api/doc-asset/logo${ver}` : undefined;
+  const curSig = docs.signer.image ? `/api/doc-asset/signature${ver}` : undefined;
+  const [logo, setLogo] = useState<string | undefined>(curLogo);
+  const [sig, setSig] = useState<string | undefined>(curSig);
+  const [rmLogo, setRmLogo] = useState(false);
+  const [rmSig, setRmSig] = useState(false);
+  const [uploadKey, setUploadKey] = useState(0); // remount the image fields to drop picked files
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
+  const set = (k: keyof V) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const dirty = (Object.keys(v) as (keyof V)[]).some((k) => v[k] !== saved[k]) || logo !== curLogo || sig !== curSig;
+  const active = TABS.find((t) => t.key === tab)!;
+  const savedChanged = (t: (typeof TABS)[number]) => t.fields.some((k) => v[k] !== saved[k]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const resetSection = async () => {
+    if (!(await confirm({ title: `คืนค่าเริ่มต้น "${active.label}"?`, description: "ข้อความในส่วนนี้จะกลับเป็นค่าเริ่มต้นของระบบ (ยังไม่บันทึกจนกว่าจะกดบันทึก)", confirmLabel: "คืนค่าเริ่มต้น", tone: "danger" }))) return;
+    setV((p) => ({ ...p, ...Object.fromEntries(active.fields.map((k) => [k, DEFAULTS[k]])) }));
+    toast.success("คืนค่าเริ่มต้นแล้ว กดบันทึกเพื่อยืนยัน");
+  };
+  const revert = () => { setV(saved); setRmLogo(false); setRmSig(false); setUploadKey((n) => n + 1); };
+  const insertVar = (key: string) => {
+    const field = tab === "salary" ? "certSalaryBody" : "certWorkBody";
+    const el = bodyRef.current;
+    const text = `{${key}}`;
+    const cur = v[field];
+    const [a, b] = el ? [el.selectionStart, el.selectionEnd] : [cur.length, cur.length];
+    setV((p) => ({ ...p, [field]: cur.slice(0, a) + text + cur.slice(b) }));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(a + text.length, a + text.length); });
+  };
+
+  const head = { name: v.companyName, address: v.companyAddress, taxId: v.taxId, phone: v.phone, logo };
+  const signature = sig;
+  const certKind = tab === "salary" ? "salary" : "work";
+  const certTitle = certKind === "salary" ? v.certSalaryTitle : v.certWorkTitle;
+  const certBody = certKind === "salary" ? v.certSalaryBody : v.certWorkBody;
+  const previewName = tab === "slip" ? "สลิปเงินเดือน" : certTitle;
+  const ro = !canEdit;
+
   return (
-    <form {...formProps} className={`${f.form} ${hf.form}`} style={{ maxWidth: 960, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-      <h3 style={{ ...h3, borderTop: 0, paddingTop: 0, marginTop: 0 }}>หัวกระดาษ</h3>
-      <Field label="ชื่อบริษัท" className={f.full}><Input name="companyName" defaultValue={docs.company.name} disabled={!canEdit} maxLength={160} required /></Field>
-      <Field label="ที่อยู่" className={f.full}><Input name="companyAddress" defaultValue={docs.company.address} disabled={!canEdit} maxLength={400} /></Field>
-      <Field label="เลขประจำตัวผู้เสียภาษี"><Input name="taxId" defaultValue={docs.company.taxId} disabled={!canEdit} maxLength={40} /></Field>
-      <Field label="เบอร์โทร"><Input name="phone" defaultValue={docs.company.phone} disabled={!canEdit} maxLength={40} /></Field>
-      <div className={f.full} style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-        {docs.logo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/doc-asset/logo?v=${v}`} alt="โลโก้ปัจจุบัน" style={{ maxHeight: 64, maxWidth: 200, objectFit: "contain", border: "1px solid var(--border)", borderRadius: 6, padding: 6, background: "#fff" }} />}
-        <Field label={docs.logo ? "เปลี่ยนโลโก้ (JPG / PNG / WebP ไม่เกิน 4 MB)" : "โลโก้บริษัท (JPG / PNG / WebP ไม่เกิน 4 MB)"}><input type="file" name="logoFile" accept="image/png,image/jpeg,image/webp" disabled={!canEdit} /></Field>
-        {docs.logo && canEdit && <label className={f.check}><input type="checkbox" name="removeLogo" /> ลบโลโก้</label>}
-      </div>
-
-      <h3 style={h3}>ผู้ลงนามและลายเซ็น</h3>
-      <Field label="ชื่อผู้ลงนาม"><Input name="signerName" value={signerName} onChange={(e) => setSignerName(e.target.value)} disabled={!canEdit} maxLength={120} required /></Field>
-      <Field label="ตำแหน่ง"><Input name="signerTitle" value={signerTitle} onChange={(e) => setSignerTitle(e.target.value)} disabled={!canEdit} maxLength={120} /></Field>
-      <div className={f.full} style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-        {docs.signer.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/doc-asset/signature?v=${v}`} alt="ลายเซ็นปัจจุบัน" style={{ maxHeight: 64, maxWidth: 200, objectFit: "contain", border: "1px solid var(--border)", borderRadius: 6, padding: 6, background: "#fff" }} />}
-        <Field label={docs.signer.image ? "เปลี่ยนรูปลายเซ็น" : "รูปลายเซ็น (แนะนำ PNG พื้นหลังโปร่งใส)"}><input type="file" name="signatureFile" accept="image/png,image/jpeg,image/webp" disabled={!canEdit} /></Field>
-        {docs.signer.image && canEdit && <label className={f.check}><input type="checkbox" name="removeSignature" /> ลบลายเซ็น</label>}
-      </div>
-      <p className={`${f.full} muted`} style={{ fontSize: 13, margin: 0 }}>รูปลายเซ็นจะแสดงเหนือชื่อผู้ลงนามในหนังสือรับรอง และเหนือช่อง “ผู้จ่ายเงิน” ในสลิป ถ้าไม่อัปโหลดจะเว้นเป็นเส้นประให้เซ็นเอง</p>
-
-      <Cert kind="Work" title="หนังสือรับรองการทำงาน" init={docs.certificate.work} canEdit={canEdit} signer={{ ...docs.signer, name: signerName, title: signerTitle }} />
-      <Cert kind="Salary" title="หนังสือรับรองเงินเดือน" init={docs.certificate.salary} canEdit={canEdit} signer={{ ...docs.signer, name: signerName, title: signerTitle }} />
-      <details className={f.full} style={{ fontSize: 13 }}>
-        <summary style={{ cursor: "pointer", fontWeight: 600 }}>ตัวแทนข้อมูลที่ใส่ในเนื้อหาได้ (พิมพ์ในวงเล็บปีกกา)</summary>
-        <ul style={{ margin: "8px 0 0", paddingLeft: 18, lineHeight: 1.8 }}>
-          {TEMPLATE_VARS.map((x) => <li key={x.key}><code>{`{${x.key}}`}</code> — {x.label}</li>)}
-        </ul>
-      </details>
-
-      <h3 style={h3}>สลิปเงินเดือน</h3>
-      <Field label="หัวเอกสาร" className={f.full}><Input name="slipTitle" defaultValue={docs.slip.title} disabled={!canEdit} maxLength={120} required /></Field>
-      <Field label="ป้ายช่องลายเซ็นซ้าย"><Input name="receiverLabel" defaultValue={docs.slip.receiverLabel} disabled={!canEdit} maxLength={60} required /></Field>
-      <Field label="ป้ายช่องลายเซ็นขวา"><Input name="payerLabel" defaultValue={docs.slip.payerLabel} disabled={!canEdit} maxLength={60} required /></Field>
-      <Field label="ข้อความท้ายเอกสาร" className={f.full}><Input name="slipFooter" defaultValue={docs.slip.footer} disabled={!canEdit} maxLength={300} /></Field>
-      <p className={`${f.full} muted`} style={{ fontSize: 13, margin: 0 }}>รายการรายได้/รายการหักในสลิปมาจากการปิดงวดเงินเดือนโดยอัตโนมัติ แก้ที่หน้าเงินเดือน สลิปที่ปิดงวดไปแล้วจะแสดงหัวกระดาษและข้อความล่าสุดนี้</p>
-
-      {canEdit && (
-        <div className={`${f.full} ${f.footer}`}>
-          {state.error && <p className={f.error} role="alert">{state.error}</p>}
-          <Button disabled={pending}>{pending ? "กำลังบันทึก…" : "บันทึก"}</Button>
+    <form {...formProps} className={s.shell} onReset={(e) => e.preventDefault()}>
+      <div className={s.editor}>
+        <div className={s.tabs} role="tablist" aria-label="ส่วนของเอกสาร">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls={`panel-${t.key}`} className={s.tab} onClick={() => setTab(t.key)}>
+              <t.icon size={16} />{t.label}{savedChanged(t) && <span className={s.dot} style={{ background: "#f59e0b" }} title="มีการแก้ไขที่ยังไม่บันทึก" />}
+            </button>
+          ))}
         </div>
-      )}
+
+        <section id="panel-letterhead" role="tabpanel" aria-labelledby="tab-letterhead" className={s.panel} hidden={tab !== "letterhead"}>
+          <div className={s.sectionHead}><div><h3>หัวกระดาษ</h3><p>{TABS[0].blurb}</p></div>{canEdit && <Button type="button" variant="ghost" size="sm" onClick={resetSection}><RotateCcw size={14} />คืนค่าเริ่มต้น</Button>}</div>
+          <div className={s.grid2}>
+            <label className={s.full}><span className={s.chipLabel}>ชื่อบริษัท</span><input className={s.control} name="companyName" value={v.companyName} onChange={set("companyName")} maxLength={160} disabled={ro} /></label>
+            <label className={s.full}><span className={s.chipLabel}>ที่อยู่</span><input className={s.control} name="companyAddress" value={v.companyAddress} onChange={set("companyAddress")} maxLength={400} disabled={ro} /></label>
+            <label><span className={s.chipLabel}>เลขประจำตัวผู้เสียภาษี</span><input className={s.control} name="taxId" value={v.taxId} onChange={set("taxId")} maxLength={40} disabled={ro} placeholder="เช่น 0-1055-xxxxx-xx-x" /></label>
+            <label><span className={s.chipLabel}>เบอร์โทร</span><input className={s.control} name="phone" value={v.phone} onChange={set("phone")} maxLength={40} disabled={ro} /></label>
+          </div>
+          <ImageField key={`logo${uploadKey}`} title="โลโก้บริษัท" hint="JPG / PNG / WebP ไม่เกิน 4 MB · แสดงเหนือชื่อบริษัท" current={curLogo} nameFile="logoFile" nameRemove="removeLogo" onPreview={setLogo} remove={rmLogo} setRemove={setRmLogo} disabled={ro} />
+        </section>
+
+        <section id="panel-signature" role="tabpanel" aria-labelledby="tab-signature" className={s.panel} hidden={tab !== "signature"}>
+          <div className={s.sectionHead}><div><h3>ผู้ลงนามและลายเซ็น</h3><p>{TABS[1].blurb}</p></div>{canEdit && <Button type="button" variant="ghost" size="sm" onClick={resetSection}><RotateCcw size={14} />คืนค่าเริ่มต้น</Button>}</div>
+          <div className={s.grid2}>
+            <label><span className={s.chipLabel}>ชื่อผู้ลงนาม</span><input className={s.control} name="signerName" value={v.signerName} onChange={set("signerName")} maxLength={120} disabled={ro} /></label>
+            <label><span className={s.chipLabel}>ตำแหน่ง</span><input className={s.control} name="signerTitle" value={v.signerTitle} onChange={set("signerTitle")} maxLength={120} disabled={ro} /></label>
+          </div>
+          <ImageField key={`sig${uploadKey}`} title="รูปลายเซ็น" hint="แนะนำ PNG พื้นหลังโปร่งใส · แสดงเหนือชื่อผู้ลงนามและเหนือช่อง “ผู้จ่ายเงิน” ในสลิป ถ้าไม่ใส่จะเป็นเส้นประให้เซ็นเอง" current={curSig} nameFile="signatureFile" nameRemove="removeSignature" onPreview={setSig} remove={rmSig} setRemove={setRmSig} disabled={ro} />
+        </section>
+
+        {(["work", "salary"] as const).map((k) => {
+          const T = TABS.find((x) => x.key === k)!;
+          const tk = k === "work" ? "certWorkTitle" : "certSalaryTitle";
+          const bk = k === "work" ? "certWorkBody" : "certSalaryBody";
+          return (
+            <section key={k} id={`panel-${k}`} role="tabpanel" aria-labelledby={`tab-${k}`} className={s.panel} hidden={tab !== k}>
+              <div className={s.sectionHead}><div><h3>{k === "work" ? "หนังสือรับรองการทำงาน" : "หนังสือรับรองเงินเดือน"}</h3><p>{T.blurb}</p></div>{canEdit && <Button type="button" variant="ghost" size="sm" onClick={resetSection}><RotateCcw size={14} />คืนค่าเริ่มต้น</Button>}</div>
+              <label><span className={s.chipLabel}>หัวเรื่อง</span><input className={s.control} name={tk} value={v[tk]} onChange={set(tk)} maxLength={120} disabled={ro} /></label>
+              <label>
+                <span className={s.chipLabel}>เนื้อหา</span>
+                <textarea ref={tab === k ? bodyRef : undefined} className={s.area} name={bk} value={v[bk]} onChange={set(bk)} maxLength={4000} rows={10} disabled={ro} />
+                <p className={s.hint} style={{ marginTop: 6 }}>ขึ้นบรรทัดใหม่ = ย่อหน้าใหม่ · ใส่ <code>**ข้อความ**</code> เพื่อทำตัวหนา</p>
+              </label>
+              {canEdit && (
+                <div>
+                  <div className={s.chipLabel}>แทรกข้อมูลอัตโนมัติ (คลิกเพื่อแทรกที่ตำแหน่งเคอร์เซอร์)</div>
+                  <div className={s.chips}>{TEMPLATE_VARS.map((x) => <button key={x.key} type="button" className={s.chip} title={x.label} onClick={() => insertVar(x.key)}>{x.label.replace(/ \(.*\)$/, "")}</button>)}</div>
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+        <section id="panel-slip" role="tabpanel" aria-labelledby="tab-slip" className={s.panel} hidden={tab !== "slip"}>
+          <div className={s.sectionHead}><div><h3>สลิปเงินเดือน</h3><p>{TABS[4].blurb}</p></div>{canEdit && <Button type="button" variant="ghost" size="sm" onClick={resetSection}><RotateCcw size={14} />คืนค่าเริ่มต้น</Button>}</div>
+          <div className={s.grid2}>
+            <label className={s.full}><span className={s.chipLabel}>หัวเอกสาร</span><input className={s.control} name="slipTitle" value={v.slipTitle} onChange={set("slipTitle")} maxLength={120} disabled={ro} /></label>
+            <label><span className={s.chipLabel}>ป้ายช่องลายเซ็นซ้าย</span><input className={s.control} name="receiverLabel" value={v.receiverLabel} onChange={set("receiverLabel")} maxLength={60} disabled={ro} /></label>
+            <label><span className={s.chipLabel}>ป้ายช่องลายเซ็นขวา</span><input className={s.control} name="payerLabel" value={v.payerLabel} onChange={set("payerLabel")} maxLength={60} disabled={ro} /></label>
+            <label className={s.full}><span className={s.chipLabel}>ข้อความท้ายเอกสาร</span><input className={s.control} name="slipFooter" value={v.slipFooter} onChange={set("slipFooter")} maxLength={300} disabled={ro} /></label>
+          </div>
+          <p className={s.hint}>รายการรายได้/รายการหักมาจากการปิดงวดเงินเดือนอัตโนมัติ (แก้ที่หน้าเงินเดือน) สลิปที่ปิดงวดไปแล้วจะแสดงหัวกระดาษและข้อความล่าสุดนี้</p>
+        </section>
+
+        {canEdit && (
+          <div className={s.bar}>
+            {state.error ? <p className={s.error} role="alert">{state.error}</p> : <span className={`${s.status} ${dirty ? s.dirty : ""}`}><i className={s.dot} />{dirty ? "มีการแก้ไขที่ยังไม่บันทึก" : "ไม่มีการแก้ไข"}</span>}
+            <Button type="button" variant="ghost" disabled={!dirty || pending} onClick={revert}><RotateCcw size={16} />ยกเลิกการแก้ไข</Button>
+            <Button disabled={pending || !dirty}>{pending ? "กำลังบันทึก…" : "บันทึก"}</Button>
+          </div>
+        )}
+      </div>
+
+      <aside className={s.preview} aria-label="ตัวอย่างเอกสาร">
+        <div className={s.previewHead}><strong>ตัวอย่าง · {previewName}</strong><span>ข้อมูลสมมติ</span></div>
+        <div className={s.stage}>
+          {tab === "slip"
+            ? <SlipPreview head={head} title={v.slipTitle} footer={v.slipFooter} receiver={v.receiverLabel} payer={v.payerLabel} signature={signature} />
+            : <CertificatePreview head={head} title={certTitle} paragraphs={fillTemplate(certBody, { ...SAMPLE_VARS, company: v.companyName })} signerName={v.signerName} signerTitle={v.signerTitle} signature={signature} />}
+        </div>
+      </aside>
     </form>
   );
 }

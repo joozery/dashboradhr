@@ -1,5 +1,4 @@
 import { DocumentSettingsForm } from "@/components/settings/DocumentSettingsForm";
-import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { requireUser } from "@/lib/auth";
 import { canManage } from "@/lib/config";
@@ -13,9 +12,7 @@ export default async function DocumentsPage() {
   return (
     <>
       <PageHeader title="เอกสาร / หัวกระดาษ" description="หัวกระดาษ ลายเซ็น และข้อความของหนังสือรับรองและสลิปเงินเดือนที่พนักงานเปิดในแอป" />
-      <Card>
-        <DocumentSettingsForm key={JSON.stringify(docs)} docs={docs} canEdit={canManage(me.role)} />
-      </Card>
+      <DocumentSettingsForm key={JSON.stringify(docs)} docs={docs} canEdit={canManage(me.role)} assetVersion={String(docs.logo?.key.slice(-8) ?? "") + String(docs.signer.image?.key.slice(-8) ?? "")} />
     </>
   );
 }
