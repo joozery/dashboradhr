@@ -1,62 +1,74 @@
-import { ProofUpload } from "./ProofUpload";
+import { Clock, FileText, ReceiptText, Wallet, CircleCheck, CircleAlert, type LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { decideRequest } from "@/app/(app)/requests/actions";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
 import { DecisionActions } from "@/components/ui/DecisionActions";
 import { DecisionBadge } from "@/components/ui/DecisionBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Table } from "@/components/ui/Table";
-import { CERT_KINDS, REQUEST_KINDS } from "@/lib/config";
-import { baht, thaiDate, thaiMonth, photoSrc } from "@/lib/format";
+import { CERT_KINDS, REQUEST_KINDS, type RequestKind } from "@/lib/config";
+import { baht, photoSrc, thaiDate, thaiMonth } from "@/lib/format";
 import type { RequestRow } from "@/lib/queries";
-import s from "@/components/leave/LeaveTable.module.css";
+import { ProofViewer } from "./ProofViewer";
+import s from "./Requests.module.css";
 
-function Detail({ r }: { r: RequestRow["request"] }) {
-  if (r.kind === "advance") return <><strong>฿{baht(r.amount ?? 0)}</strong>{r.note && <span className={s.note}>{r.note}</span>}</>;
-  if (r.kind === "punch") return <><strong>{r.fixIn}{r.fixOut ? `–${r.fixOut}` : ""}</strong><span className={s.note}>{r.fixDate ? thaiDate(r.fixDate) : "–"}{r.note ? ` · ${r.note}` : ""}</span></>;
-  if (r.kind === "slip") return <>สลิป {r.month ? thaiMonth(r.month) : "–"}</>;
-  return <>{r.certKind ? CERT_KINDS[r.certKind] : "หนังสือรับรอง"}{r.purpose && <span className={s.note}>{r.purpose}</span>}</>;
+const KIND: Record<RequestKind, { icon: LucideIcon; color: string; bg: string }> = {
+  advance: { icon: Wallet, color: "#a16207", bg: "#fef3c7" },
+  slip: { icon: ReceiptText, color: "#1d4ed8", bg: "#dbeafe" },
+  certificate: { icon: FileText, color: "#6d28d9", bg: "#ede9fe" },
+  punch: { icon: Clock, color: "#0f766e", bg: "#ccfbf1" },
+};
+
+function Summary({ r }: { r: RequestRow["request"] }) {
+  if (r.kind === "advance") return <><div className={s.amount}>฿{baht(r.amount ?? 0)}</div>{r.note && <div className={s.note}>{r.note}</div>}</>;
+  if (r.kind === "punch") return <><div className={s.title}>{r.fixIn}{r.fixOut ? ` – ${r.fixOut}` : ""}</div><div className={s.note}>{r.fixDate ? thaiDate(r.fixDate) : "–"}{r.note ? ` · ${r.note}` : ""}</div></>;
+  if (r.kind === "slip") return <div className={s.title}>สลิปเงินเดือน {r.month ? thaiMonth(r.month) : "–"}</div>;
+  return <><div className={s.title}>{r.certKind ? CERT_KINDS[r.certKind] : "หนังสือรับรอง"}</div>{r.purpose && <div className={s.note}>{r.purpose}</div>}</>;
 }
 
 export function RequestTable({ rows, canDecide }: { rows: RequestRow[]; canDecide: boolean }) {
   if (rows.length === 0) return <EmptyState title="ไม่พบคำขอ" description="ลองเปลี่ยนตัวกรองหรือแท็บสถานะ" />;
   return (
-    <Table>
-      <thead>
-        <tr><th>พนักงาน</th><th>ประเภท</th><th>รายละเอียด</th><th data-priority="low">ยื่นเมื่อ</th><th>สถานะ</th>{canDecide && <th />}</tr>
-      </thead>
-      <tbody>
-        {rows.map(({ request: r, employee: e }) => (
-          <tr key={r._id}>
-            <td>
-              <div className={s.person}>
-                <Avatar name={e?.firstName ?? "?"} src={photoSrc(e)} />
-                <div>
-                  <div className={s.name}>{e ? `${e.prefix}${e.firstName} ${e.lastName}` : "ไม่พบพนักงาน"}</div>
-                  <div className={s.sub}>{e?.code}</div>
-                </div>
+    <div className={s.list}>
+      {rows.map(({ request: r, employee: e }) => {
+        const k = KIND[r.kind];
+        const Icon = k.icon;
+        const who = e ? `${e.prefix}${e.firstName} ${e.lastName}` : "ไม่พบพนักงาน";
+        const paid = r.kind === "advance" && r.status === "approved";
+        return (
+          <article key={r._id} className={s.card} data-status={r.status} style={{ "--kind": k.color, "--kind-bg": k.bg } as CSSProperties}>
+            <div className={s.person}>
+              <Avatar name={e?.firstName ?? "?"} src={photoSrc(e)} />
+              <div>
+                <div className={s.name}>{who}</div>
+                <div className={s.sub}>{e?.code}</div>
               </div>
-            </td>
-            <td data-label="ประเภท"><Badge tone={r.kind === "advance" ? "warning" : "info"}>{REQUEST_KINDS[r.kind]}</Badge></td>
-            <td data-label="รายละเอียด"><div className={`${s.block} ${s.reason}`}><Detail r={r} /></div></td>
-            <td data-label="ยื่นเมื่อ" data-priority="low">{r.createdAt.slice(0, 10)}</td>
-            <td data-label="สถานะ">
-              <div className={s.block}>
+            </div>
+            <div className={s.main}>
+              <span className={s.icon}><Icon size={20} /></span>
+              <div>
+                <div className={s.kind}>{REQUEST_KINDS[r.kind]}</div>
+                <Summary r={r} />
+                <div className={s.meta}><span>ยื่นเมื่อ {thaiDate(r.createdAt.slice(0, 10))}</span></div>
+              </div>
+            </div>
+            <div className={s.side}>
+              <div className={s.state}>
                 <DecisionBadge status={r.status} />
-                {r.decisionNote && <span className={s.note}>{r.decisionNote}</span>}
+                {r.decisionNote && <span className={s.decision}>{r.decisionNote}</span>}
+                {paid && (r.proof
+                  ? <span className={s.paid} data-ok="true"><CircleCheck size={14} />แนบสลิปโอนแล้ว</span>
+                  : <span className={s.paid} data-ok="false"><CircleAlert size={14} />ยังไม่แนบสลิปโอน</span>)}
               </div>
-            </td>
-            {canDecide && (
-              <td data-stack={r.status === "pending" || r.kind === "advance" ? undefined : "hide"}>
-                {r.status === "approved" && r.kind === "advance" && (
-                  <div className={s.block}><ProofUpload id={r._id} hasProof={Boolean(r.proof)} />{r.proof && <a href={`/requests/${r._id}/proof`} target="_blank" rel="noreferrer" className={s.note}>📎 ดูสลิปโอน</a>}</div>
-                )}
-                {r.status === "pending" && <DecisionActions id={r._id} decide={decideRequest} rejectTitle="ไม่อนุมัติคำขอ" />}
-              </td>
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+              {canDecide && (
+                <div className={s.actions}>
+                  {paid && <ProofViewer id={r._id} proof={r.proof ? { name: r.proof.name, type: r.proof.type } : undefined} who={who} amount={baht(r.amount ?? 0)} />}
+                  {r.status === "pending" && <DecisionActions id={r._id} decide={decideRequest} rejectTitle="ไม่อนุมัติคำขอ" />}
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
   );
 }
