@@ -1,10 +1,17 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
 import type { Payslip } from "./payroll";
+import { EMPLOYEE_DOC_KINDS } from "./config";
 import type { CertKind, LeaveStatus, LeaveType, RequestKind, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
+/** Company-wide public holiday. _id = YYYY-MM-DD. */
+export type HolidayDoc = { _id: string; name: string };
+/** Company-wide settings, one document per key. _id "leaveQuota" holds yearly leave days per type (0 = unlimited). */
+export type SettingDoc = { _id: string; [field: string]: unknown };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
+export type FileRef = { key: string; name: string; type: string; size: number }; // object in the S3/R2 bucket, see lib/storage.ts
+export type EmployeeFileDoc = { id: string; kind: keyof typeof EMPLOYEE_DOC_KINDS; title: string; file: FileRef; uploadedAt: string; uploadedBy: string };
 export type EmployeeDoc = {
   _id: string;
   code: string;
@@ -26,10 +33,12 @@ export type EmployeeDoc = {
   bankAccount?: string;
   passwordHash?: string; // employee-app login (username = code)
   mustChangePassword?: boolean;
+  photo?: FileRef;
+  documents?: EmployeeFileDoc[]; // HR-only files (contract, ID copy, ...); keep out of list queries via EMPLOYEE_SAFE
 };
 
 /** Projection that leaves out national ID, bank account and password hash. */
-export const EMPLOYEE_SAFE = { idCard: 0, bankAccount: 0, passwordHash: 0 } as const;
+export const EMPLOYEE_SAFE = { idCard: 0, bankAccount: 0, passwordHash: 0, documents: 0 } as const;
 /** Written by the employee app. `employee` is the EmployeeDoc _id; timestamps are ISO strings. */
 export type PunchDoc = { employee: string; date: string; checkIn: string; checkOut: string | null };
 
@@ -46,6 +55,7 @@ export type LeaveDoc = {
   decidedBy?: string; // dashboard user id
   decidedAt?: string;
   decisionNote?: string;
+  attachment?: { key: string; name: string; type: string; size: number }; // medical certificate etc. in the S3/R2 bucket (lib/storage.ts)
 };
 
 /** Advance pay, payslip re-issue and certificate requests share one collection; `kind` decides which fields apply. */
@@ -63,6 +73,8 @@ export type RequestDoc = {
   month?: string; // slip, YYYY-MM
   certKind?: CertKind; // certificate
   purpose?: string; // certificate
+  otDate?: string; // ot, YYYY-MM-DD (the reason is in `note`)
+  otHours?: number; // ot, 0.5-12
 };
 
 /** Manual per-employee, per-month inputs. _id = `${YYYY-MM}|${employeeId}`. */
@@ -106,6 +118,8 @@ export async function collections() {
   return {
     users: db.collection<UserDoc>("dashboardUsers"),
     branches: db.collection<BranchDoc>("branches"),
+    holidays: db.collection<HolidayDoc>("holidays"),
+    settings: db.collection<SettingDoc>("settings"),
     employees: db.collection<EmployeeDoc>("employees"),
     punches: db.collection<PunchDoc>("punches"),
     leaves: db.collection<LeaveDoc>("leaves"),

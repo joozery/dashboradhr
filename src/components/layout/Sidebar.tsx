@@ -1,7 +1,7 @@
 import { SidebarNav } from "./SidebarNav";
 import s from "./Sidebar.module.css";
 
-export function Sidebar({ pending }: { pending: Record<string, number> }) {
+export function Sidebar({ pending, isExecutive }: { pending: Record<string, number>; isExecutive: boolean }) {
   return (
     <aside className={s.sidebar}>
       <div className={s.brand}>
@@ -10,7 +10,7 @@ export function Sidebar({ pending }: { pending: Record<string, number> }) {
         <span className={s.logoMark} role="img" aria-label="Tyre Space">TS</span>
         <span className={s.product}>HR Dashboard</span>
       </div>
-      <SidebarNav pending={pending} />
+      <SidebarNav pending={pending} isExecutive={isExecutive} />
     </aside>
   );
 }

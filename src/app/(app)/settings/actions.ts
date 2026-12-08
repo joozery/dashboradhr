@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { MANAGERS } from "@/lib/config";
+import { LEAVE_TYPES, MANAGERS } from "@/lib/config";
+import { audit } from "@/lib/audit";
 import { requireUser, startSession } from "@/lib/auth";
 import type { Role } from "@/lib/config";
 import { collections } from "@/lib/db";
+import { isDate } from "@/lib/format";
+import { isTime } from "@/lib/work-settings";
 import { isDuplicateKey } from "@/lib/mongo-errors";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
@@ -32,6 +35,7 @@ export async function changeOwnPassword(prev: FormState, formData: FormData): Pr
   const passwordHash = hashPassword(next);
   await users.updateOne({ _id: user.id }, { $set: { passwordHash } });
   await startSession(user.id, passwordHash);
+  await audit("password.change", user.id);
   return ok();
 }
 
@@ -53,6 +57,7 @@ export async function createUser(prev: FormState, formData: FormData): Promise<F
     if (isDuplicateKey(error)) return fail(`ชื่อผู้ใช้ ${username} มีอยู่แล้ว`);
     throw error;
   }
+  await audit("user.create", username, `${role}`);
   revalidatePath("/settings");
   return ok();
 }
@@ -77,6 +82,7 @@ export async function updateUser(prev: FormState, formData: FormData): Promise<F
   const passwordHash = password ? hashPassword(password) : undefined;
   await users.updateOne({ _id: id }, { $set: { name, role, ...(passwordHash ? { passwordHash } : {}) } });
   if (passwordHash && id === me.id) await startSession(id, passwordHash);
+  await audit("user.update", id, `${role}${password ? " + ตั้งรหัสผ่านใหม่" : ""}`);
   revalidatePath("/settings");
   return ok();
 }
@@ -89,6 +95,7 @@ export async function deleteUser(id: string): Promise<string> {
   const target = await users.findOne({ _id: id });
   if (!target) return "ไม่พบผู้ใช้";
   await users.deleteOne({ _id: id });
+  await audit("user.delete", id);
   revalidatePath("/settings");
   return "";
 }
@@ -116,6 +123,81 @@ export async function saveBranch(prev: FormState, formData: FormData): Promise<F
     const next = Math.max(0, ...all.map((b) => Number(b._id.replace(/^b/, "")) || 0)) + 1;
     await branches.insertOne({ _id: `b${next}`, name, commissionRate });
   }
+  await audit("branch.save", id || name, `${name} · ค่าคอม ${commissionRate * 100}%`);
   revalidatePath("/", "layout"); // branch names appear on most pages
+  return ok();
+}
+
+const validDate = (d: string) => isDate(d) && !Number.isNaN(Date.parse(`${d}T12:00:00+07:00`));
+
+/** Add a company holiday, or (with `id` = the original date) rename / move it. */
+export async function saveHoliday(prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser(MANAGERS);
+  const fail = failWith(prev);
+  const id = text(formData, "id");
+  const date = text(formData, "date");
+  const name = text(formData, "name");
+  if (!validDate(date)) return fail("กรุณาเลือกวันที่");
+  if (!name || name.length > 80) return fail("กรุณาระบุชื่อวันหยุด (ไม่เกิน 80 ตัวอักษร)");
+
+  const { holidays } = await collections();
+  if (id && id === date) {
+    await holidays.updateOne({ _id: id }, { $set: { name } });
+  } else {
+    try {
+      await holidays.insertOne({ _id: date, name });
+    } catch (error) {
+      if (isDuplicateKey(error)) return fail("วันที่นี้ถูกตั้งเป็นวันหยุดแล้ว");
+      throw error;
+    }
+    if (id) await holidays.deleteOne({ _id: id }); // date was changed
+  }
+  await audit("holiday.save", date, name);
+  revalidatePath("/holidays");
+  return ok();
+}
+
+/** Returns an error message, or "" on success. */
+export async function deleteHoliday(date: string): Promise<string> {
+  await requireUser(MANAGERS);
+  if (!validDate(date)) return "วันที่ไม่ถูกต้อง";
+  const { holidays } = await collections();
+  await holidays.deleteOne({ _id: date });
+  await audit("holiday.delete", date);
+  revalidatePath("/holidays");
+  return "";
+}
+
+/** Yearly leave days per type (0 = unlimited). */
+export async function saveLeaveQuota(prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser(MANAGERS);
+  const fail = failWith(prev);
+  const values: Record<string, number> = {};
+  for (const [key, label] of Object.entries(LEAVE_TYPES)) {
+    const n = Number(text(formData, key));
+    if (!Number.isInteger(n) || n < 0 || n > 365) return fail(`สิทธิ์${label}ต้องเป็นจำนวนเต็ม 0-365 วัน (0 = ไม่จำกัด)`);
+    values[key] = n;
+  }
+  const { settings } = await collections();
+  await settings.updateOne({ _id: "leaveQuota" }, { $set: values }, { upsert: true });
+  await audit("settings.leaveQuota", undefined, JSON.stringify(values));
+  revalidatePath("/", "layout");
+  return ok();
+}
+
+/** Shift hours (late = after the start) and the overtime pay multiplier. */
+export async function saveWorkSettings(prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser(MANAGERS);
+  const fail = failWith(prev);
+  const shiftStart = text(formData, "shiftStart");
+  const shiftEnd = text(formData, "shiftEnd");
+  const otMultiplier = Number(text(formData, "otMultiplier"));
+  if (!isTime(shiftStart) || !isTime(shiftEnd)) return fail("กรุณาระบุเวลาเข้า-ออกงานให้ถูกต้อง");
+  if (shiftEnd <= shiftStart) return fail("เวลาออกงานต้องหลังเวลาเข้างาน");
+  if (!Number.isFinite(otMultiplier) || otMultiplier < 1 || otMultiplier > 5) return fail("อัตรา OT ต้องอยู่ระหว่าง 1-5 เท่า");
+  const { settings } = await collections();
+  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, otMultiplier } }, { upsert: true });
+  await audit("settings.work", undefined, `${shiftStart}-${shiftEnd} · OT x${otMultiplier}`);
+  revalidatePath("/", "layout");
   return ok();
 }

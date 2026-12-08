@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [user, leave, requests, jar] = await Promise.all([requireUser(), getPendingLeaveCount(), getPendingRequestCount(), cookies()]);
   return (
     <AppShell initialCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "collapsed"}>
-      <Sidebar pending={{ "/leave": leave, "/requests": requests }} />
+      <Sidebar pending={{ "/leave": leave, "/requests": requests }} isExecutive={user.role === "executive"} />
       <div className={s.column}>
         <Header user={user} />
         <main className={s.main}>{children}</main>

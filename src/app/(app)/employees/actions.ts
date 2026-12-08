@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
-import { BANKS, MANAGERS } from "@/lib/config";
+import { BANKS, EMPLOYEE_DOC_KINDS, MANAGERS } from "@/lib/config";
+import { randomBytes } from "node:crypto";
 import { collections, type EmployeeDoc } from "@/lib/db";
 import { isDate } from "@/lib/format";
 import { isDuplicateKey } from "@/lib/mongo-errors";
 import { hashPassword } from "@/lib/password";
+import { deleteFile, uploadFile } from "@/lib/storage";
 import { isValidThaiId } from "@/lib/thai-id";
 
 export type EmployeeFormState = { error: string; saved: number };
@@ -74,6 +77,7 @@ export async function createEmployee(prev: EmployeeFormState, formData: FormData
     if (isDuplicateKey(error)) return fail(`รหัส ${code} ถูกใช้แล้ว`);
     throw error;
   }
+  await audit("employee.create", code);
   revalidatePath("/", "layout");
   return { error: "", saved: Date.now() };
 }
@@ -93,6 +97,7 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
     $unset: { ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
   });
   if (result.matchedCount === 0) return fail("ไม่พบพนักงาน");
+  await audit("employee.update", id);
   revalidatePath("/", "layout");
   return { error: "", saved: Date.now() };
 }
@@ -104,6 +109,7 @@ export async function resetEmployeePassword(id: string, password: string): Promi
   const { employees } = await collections();
   const result = await employees.updateOne({ _id: id }, { $set: { passwordHash: hashPassword(password), mustChangePassword: true } });
   if (result.matchedCount === 0) return "ไม่พบพนักงาน";
+  await audit("employee.password", id);
   revalidatePath(`/employees/${id}`);
   return "";
 }
@@ -112,5 +118,63 @@ export async function setActive(id: string, active: boolean) {
   await requireUser(MANAGERS);
   const { employees } = await collections();
   await employees.updateOne({ _id: id }, { $set: { active } });
+  await audit("employee.active", id, active ? "กลับมาทำงาน" : "ลาออก");
   revalidatePath("/", "layout");
+}
+
+const fileOf = (f: FormData) => { const v = f.get("file"); return v instanceof File && v.size > 0 ? v : undefined; };
+
+/** HR attaches a document (contract, ID copy, certificate...) to an employee. JPG/PNG/WebP/PDF up to 4 MB. */
+export async function uploadEmployeeDocument(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
+  const user = await requireUser(MANAGERS);
+  const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
+  const id = text(formData, "id");
+  const kind = text(formData, "kind");
+  const title = text(formData, "title").slice(0, 80);
+  const file = fileOf(formData);
+  if (!(kind in EMPLOYEE_DOC_KINDS)) return fail("ประเภทเอกสารไม่ถูกต้อง");
+  if (!file) return fail("กรุณาเลือกไฟล์");
+  const { employees } = await collections();
+  if (!(await employees.findOne({ _id: id }, { projection: { _id: 1 } }))) return fail("ไม่พบพนักงาน");
+  let stored;
+  try { stored = await uploadFile(`employees/${id}/docs`, file); } catch (error) { return fail(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ"); }
+  const doc = { id: randomBytes(6).toString("hex"), kind: kind as keyof typeof EMPLOYEE_DOC_KINDS, title: title || EMPLOYEE_DOC_KINDS[kind as keyof typeof EMPLOYEE_DOC_KINDS], file: stored, uploadedAt: new Date().toISOString(), uploadedBy: user.id };
+  await employees.updateOne({ _id: id }, { $push: { documents: doc } });
+  await audit("employee.document", id, `เพิ่ม ${doc.title} (${stored.name})`);
+  revalidatePath(`/employees/${id}`);
+  return { error: "", saved: Date.now() };
+}
+
+/** Returns an error message, or "" on success. */
+export async function deleteEmployeeDocument(id: string, docId: string): Promise<string> {
+  await requireUser(MANAGERS);
+  const { employees } = await collections();
+  const e = await employees.findOne({ _id: id }, { projection: { documents: 1 } });
+  const doc = e?.documents?.find((d) => d.id === docId);
+  if (!doc) return "ไม่พบเอกสาร";
+  await employees.updateOne({ _id: id }, { $pull: { documents: { id: docId } } });
+  await deleteFile(doc.file.key).catch((error) => console.error("delete file failed", error)); // the record is gone either way
+  await audit("employee.document", id, `ลบ ${doc.title} (${doc.file.name})`);
+  revalidatePath(`/employees/${id}`);
+  return "";
+}
+
+/** Profile photo: images only. */
+export async function uploadEmployeePhoto(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
+  await requireUser(MANAGERS);
+  const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
+  const id = text(formData, "id");
+  const file = fileOf(formData);
+  if (!file) return fail("กรุณาเลือกรูป");
+  if (!file.type.startsWith("image/")) return fail("รูปพนักงานต้องเป็นไฟล์ภาพ (JPG, PNG, WebP)");
+  const { employees } = await collections();
+  const e = await employees.findOne({ _id: id }, { projection: { photo: 1 } });
+  if (!e) return fail("ไม่พบพนักงาน");
+  let stored;
+  try { stored = await uploadFile(`employees/${id}/photo`, file); } catch (error) { return fail(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ"); }
+  await employees.updateOne({ _id: id }, { $set: { photo: stored } });
+  if (e.photo) await deleteFile(e.photo.key).catch((error) => console.error("delete old photo failed", error));
+  await audit("employee.photo", id);
+  revalidatePath("/", "layout");
+  return { error: "", saved: Date.now() };
 }

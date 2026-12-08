@@ -10,6 +10,8 @@ export type PayslipInput = {
   otherDeductions: number;
   advances: number;
   absentDays: number;
+  otHours?: number; // approved overtime hours in the month
+  otMultiplier?: number;
 };
 
 export type Payslip = ReturnType<typeof computePayslip>;
@@ -20,10 +22,14 @@ export function computePayslip(i: PayslipInput) {
   const sso = Math.round(ssoBase * PAYROLL.ssoRate);
   const absentDeduction = PAYROLL.deductAbsentDays ? round2((i.salary / PAYROLL.daysPerMonth) * i.absentDays) : 0;
 
+  // Hourly rate = salary / 30 days / 8 hours; overtime is paid at that rate times the multiplier.
+  const otHours = i.otHours ?? 0;
+  const otPay = round2((i.salary / PAYROLL.daysPerMonth / PAYROLL.hoursPerDay) * otHours * (i.otMultiplier ?? 1.5));
   const earnings = [
     { label: "เงินเดือน", amount: i.salary },
     { label: "ค่าตำแหน่ง", amount: i.allowance },
     { label: "ค่าคอมมิชชั่น", amount: i.commission },
+    ...(otPay > 0 ? [{ label: `ค่าล่วงเวลา OT (${otHours} ชม.)`, amount: otPay }] : []),
     { label: "รายได้อื่นๆ", amount: i.otherEarnings },
   ];
   const deductions = [
@@ -34,5 +40,5 @@ export function computePayslip(i: PayslipInput) {
   ];
   const totalEarnings = round2(earnings.reduce((s, x) => s + x.amount, 0));
   const totalDeductions = round2(deductions.reduce((s, x) => s + x.amount, 0));
-  return { sso, absentDeduction, earnings, deductions, totalEarnings, totalDeductions, net: round2(totalEarnings - totalDeductions) };
+  return { sso, absentDeduction, otPay, earnings, deductions, totalEarnings, totalDeductions, net: round2(totalEarnings - totalDeductions) };
 }

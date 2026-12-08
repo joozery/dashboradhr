@@ -17,14 +17,14 @@ export const isLeaveType = (v: unknown): v is LeaveType => typeof v === "string"
 export type LeaveStatus = "pending" | "approved" | "rejected";
 export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = { pending: "รออนุมัติ", approved: "อนุมัติแล้ว", rejected: "ไม่อนุมัติ" };
 
-export const REQUEST_KINDS = { advance: "เบิกเงินล่วงหน้า", slip: "สลิปเงินเดือนย้อนหลัง", certificate: "หนังสือรับรอง" } as const;
+export const REQUEST_KINDS = { advance: "เบิกเงินล่วงหน้า", slip: "สลิปเงินเดือนย้อนหลัง", certificate: "หนังสือรับรอง", ot: "ขอทำงานล่วงเวลา (OT)" } as const;
 export type RequestKind = keyof typeof REQUEST_KINDS;
 export const isRequestKind = (v: unknown): v is RequestKind => typeof v === "string" && v in REQUEST_KINDS;
 export const CERT_KINDS = { work: "หนังสือรับรองการทำงาน", salary: "หนังสือรับรองเงินเดือน" } as const;
 export type CertKind = keyof typeof CERT_KINDS;
 
 /** Same rules as the employee app's payroll.ts: SSO 5% of pay clamped to [1,650, 17,500]; unpaid absence = salary / 30 per day. */
-export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30 } as const;
+export const PAYROLL = { ssoRate: 0.05, ssoMinBase: 1650, ssoMaxBase: 17500, deductAbsentDays: true, daysPerMonth: 30, hoursPerDay: 8 } as const;
 
 /** Banks offered in the employee form. `logo` is a (white) glyph in public/banks-logo-master/th and `color` the brand colour it sits on (from banks.json). Stored value is `name`. */
 export const BANK_LIST: { name: string; logo?: string; color?: string }[] = [
@@ -39,3 +39,6 @@ export const bankBrand = (name?: string) => {
   const bank = BANK_LIST.find((b) => b.name === name);
   return bank?.logo ? { src: `/banks-logo-master/th/${bank.logo}.svg`, color: bank.color ?? "#ffffff" } : undefined;
 };
+
+/** Kinds of HR documents attached to an employee. */
+export const EMPLOYEE_DOC_KINDS = { contract: "สัญญาจ้าง", idcopy: "สำเนาบัตรประชาชน/ทะเบียนบ้าน", certificate: "วุฒิการศึกษา/ใบรับรอง", other: "อื่นๆ" } as const;

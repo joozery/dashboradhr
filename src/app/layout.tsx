@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
+import { FeedbackProvider } from "@/components/feedback/FeedbackProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import "./globals.css";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Tyre Space HR Dashboard", descriptio
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={noto.variable}>
-      <body><MotionProvider>{children}</MotionProvider></body>
+      <body><MotionProvider><FeedbackProvider>{children}</FeedbackProvider></MotionProvider></body>
     </html>
   );
 }

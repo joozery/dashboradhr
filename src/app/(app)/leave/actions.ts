@@ -2,11 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
+import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
-import { isLeaveType, MANAGERS } from "@/lib/config";
+import { isLeaveType, LEAVE_TYPES, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type LeaveDoc } from "@/lib/db";
 import { isDate } from "@/lib/format";
+import { getHolidaySet } from "@/lib/holidays";
 import { countLeaveDays } from "@/lib/leave";
+import { getLeaveQuota } from "@/lib/leave-quota";
+import { getLeaveUsage } from "@/lib/queries";
 
 function refresh() {
   revalidatePath("/", "layout"); // sidebar badge, overview and attendance all depend on leaves
@@ -17,18 +21,28 @@ export async function decideLeave(id: string, decision: "approved" | "rejected",
   const user = await requireUser(MANAGERS);
   if (decision !== "approved" && decision !== "rejected") return "คำสั่งไม่ถูกต้อง";
   const { leaves } = await collections();
+  if (decision === "approved") {
+    const leave = await leaves.findOne({ _id: id, status: "pending" });
+    if (!leave) return "ใบลานี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
+    const quota = (await getLeaveQuota())[leave.type];
+    if (quota > 0) {
+      const used = (await getLeaveUsage(leave.employee, { year: leave.startDate.slice(0, 4) }))[leave.type]; // approved only; this one is still pending
+      if (used + leave.days > quota) return `อนุมัติไม่ได้: เกินสิทธิ์${LEAVE_TYPES[leave.type]} (ใช้ไป ${used} + ขอ ${leave.days} จากสิทธิ์ ${quota} วัน) ปรับสิทธิ์ในตั้งค่าหรือไม่อนุมัติใบนี้`;
+    }
+  }
   const result = await leaves.updateOne(
     { _id: id, status: "pending" },
     { $set: { status: decision, decidedBy: user.id, decidedAt: new Date().toISOString(), decisionNote: note.trim().slice(0, 300) } },
   );
   if (result.matchedCount === 0) return "ใบลานี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
+  await audit("leave.decide", id, `${decision}${note.trim() ? " · " + note.trim().slice(0, 100) : ""}`);
   refresh();
   return "";
 }
 
 export type CreateLeaveState = { error: string; saved: number };
 
-/** HR records a leave on an employee's behalf (the employee app doesn't submit leaves yet). */
+/** HR records a leave on an employee's behalf (employees can also file their own from the app). */
 export async function createLeave(prev: CreateLeaveState, formData: FormData): Promise<CreateLeaveState> {
   const user = await requireUser(MANAGERS);
   const fail = (error: string): CreateLeaveState => ({ error, saved: prev.saved });
@@ -49,8 +63,14 @@ export async function createLeave(prev: CreateLeaveState, formData: FormData): P
   const employee = await employees.findOne({ _id: employeeId, active: true }, { projection: EMPLOYEE_SAFE });
   if (!employee) return fail("ไม่พบพนักงานคนนี้");
 
-  const days = countLeaveDays(startDate, endDate, employee.dayOff);
-  if (days === 0) return fail("ช่วงวันที่เลือกเป็นวันหยุดประจำสัปดาห์ทั้งหมด");
+  const days = countLeaveDays(startDate, endDate, employee.dayOff, await getHolidaySet(startDate, endDate));
+  if (days === 0) return fail("ช่วงวันที่เลือกเป็นวันหยุดประจำสัปดาห์หรือวันหยุดบริษัททั้งหมด");
+
+  const quota = (await getLeaveQuota())[type];
+  if (quota > 0) {
+    const used = (await getLeaveUsage(employeeId, { year: startDate.slice(0, 4), includePending: true }))[type];
+    if (used + days > quota) return fail(`สิทธิ์${LEAVE_TYPES[type]}ปีนี้เหลือ ${Math.max(0, quota - used)} วัน แต่ขอลา ${days} วัน`);
+  }
 
   const overlap = await leaves.findOne({ employee: employeeId, status: { $in: ["pending", "approved"] }, startDate: { $lte: endDate }, endDate: { $gte: startDate } });
   if (overlap) return fail(`ซ้อนกับใบลาที่มีอยู่แล้ว (${overlap.startDate} ถึง ${overlap.endDate})`);
@@ -69,6 +89,7 @@ export async function createLeave(prev: CreateLeaveState, formData: FormData): P
     ...(approveNow ? { decidedBy: user.id, decidedAt: now } : {}),
   };
   await leaves.insertOne(doc);
+  await audit("leave.create", employeeId, `${type} ${startDate} ถึง ${endDate} (${days} วัน)${approveNow ? " อนุมัติทันที" : ""}`);
   refresh();
   return { error: "", saved: Date.now() };
 }

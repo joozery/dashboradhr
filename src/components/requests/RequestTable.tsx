@@ -6,12 +6,13 @@ import { DecisionBadge } from "@/components/ui/DecisionBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table } from "@/components/ui/Table";
 import { CERT_KINDS, REQUEST_KINDS } from "@/lib/config";
-import { baht, thaiMonth } from "@/lib/format";
+import { baht, thaiDate, thaiMonth } from "@/lib/format";
 import type { RequestRow } from "@/lib/queries";
 import s from "@/components/leave/LeaveTable.module.css";
 
 function Detail({ r }: { r: RequestRow["request"] }) {
   if (r.kind === "advance") return <><strong>฿{baht(r.amount ?? 0)}</strong>{r.note && <span className={s.note}>{r.note}</span>}</>;
+  if (r.kind === "ot") return <><strong>{r.otHours ?? 0} ชม.</strong><span className={s.note}>{r.otDate ? thaiDate(r.otDate) : "–"}{r.note ? ` · ${r.note}` : ""}</span></>;
   if (r.kind === "slip") return <>สลิป {r.month ? thaiMonth(r.month) : "–"}</>;
   return <>{r.certKind ? CERT_KINDS[r.certKind] : "หนังสือรับรอง"}{r.purpose && <span className={s.note}>{r.purpose}</span>}</>;
 }

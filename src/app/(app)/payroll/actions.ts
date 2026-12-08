@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { MANAGERS } from "@/lib/config";
+import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { collections } from "@/lib/db";
 import { bangkokDate, isMonth } from "@/lib/format";
@@ -46,6 +47,7 @@ export async function saveAdjustment(prev: AdjustState, formData: FormData): Pro
     },
     { upsert: true },
   );
+  await audit("payroll.adjust", `${month}|${employee}`);
   revalidatePath("/payroll");
   return { error: "", saved: Date.now() };
 }
@@ -68,6 +70,7 @@ export async function closeMonth(month: string): Promise<string> {
     if (isDuplicateKey(error)) return "งวดนี้ปิดไปแล้ว";
     throw error;
   }
+  await audit("payroll.close", month);
   revalidatePath("/payroll");
   return "";
 }
@@ -77,6 +80,7 @@ export async function reopenMonth(month: string): Promise<string> {
   if (!isMonth(month)) return "เดือนไม่ถูกต้อง";
   const { runs } = await collections();
   await runs.deleteOne({ _id: month });
+  await audit("payroll.reopen", month);
   revalidatePath("/payroll");
   return "";
 }

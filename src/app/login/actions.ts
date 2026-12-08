@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { startSession } from "@/lib/auth";
+import { audit } from "@/lib/audit";
 import { SESSION_COOKIE } from "@/lib/config";
 import { collections, mongo } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
@@ -33,15 +34,18 @@ export async function login(_prev: string, formData: FormData): Promise<string> 
       { $set: { count: lockedUntil ? 0 : count, expiresAt: new Date(Date.now() + 60 * 60_000), ...(lockedUntil ? { lockedUntil } : {}) } },
       { upsert: true },
     );
+    await audit("login.fail", username || "(ว่าง)", lockedUntil ? "ถูกล็อกชั่วคราว" : undefined, { id: username || "unknown", name: "ยังไม่ได้เข้าสู่ระบบ" });
     return "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
   }
 
   await attempts.deleteOne({ _id: username });
   await startSession(user._id, user.passwordHash);
+  await audit("login.success", user._id, undefined, { id: user._id, name: user.name });
   redirect("/");
 }
 
 export async function logout() {
+  await audit("logout");
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
 }

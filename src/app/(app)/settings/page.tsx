@@ -1,6 +1,8 @@
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
 import { BranchCards } from "@/components/settings/BranchCards";
 import { BranchDialog } from "@/components/settings/BranchDialog";
+import { WorkSettingsForm } from "@/components/settings/WorkSettingsForm";
+import { LeaveQuotaForm } from "@/components/settings/LeaveQuotaForm";
 import { ProfileCard } from "@/components/settings/ProfileCard";
 import { SettingsNav, type SettingsTab } from "@/components/settings/SettingsNav";
 import { UserDialog } from "@/components/settings/UserDialog";
@@ -11,10 +13,12 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/auth";
 import { canManage } from "@/lib/config";
 import { collections } from "@/lib/db";
+import { getLeaveQuota } from "@/lib/leave-quota";
+import { getWorkSettings } from "@/lib/work-settings";
 import s from "./settings.module.css";
 
 export const metadata = { title: "ตั้งค่า | HR Dashboard" };
-const TABS: SettingsTab[] = ["account", "users", "branches"];
+const TABS: SettingsTab[] = ["account", "users", "branches", "leave", "work"];
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const me = await requireUser();
@@ -22,6 +26,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const tab = TABS.find((t) => t === raw) ?? "account";
   const canEdit = canManage(me.role);
 
+  const quota = tab === "leave" ? await getLeaveQuota() : undefined;
+  const work = tab === "work" ? await getWorkSettings() : undefined;
   const { users, branches, employees } = await collections();
   const [userList, branchList, staff] = await Promise.all([
     users.find({}, { projection: { passwordHash: 0 } }).sort({ role: 1, _id: 1 }).toArray(),
@@ -54,6 +60,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               <SectionHeader title="สาขา" description="ใช้ในรายชื่อพนักงานและคำนวณค่าคอมมิชชัน" action={canEdit ? <BranchDialog /> : undefined} />
               <BranchCards canEdit={canEdit} branches={branchList.map((b) => ({ id: b._id, name: b.name, commissionPercent: Math.round(b.commissionRate * 10000) / 100, staff: staff.filter((e) => e.branchId === b._id).length }))} />
             </section>
+          )}
+          {tab === "work" && work && (
+            <Card title="เวลาทำงานและ OT" description="ใช้กับพนักงานทุกคนและทุกสาขา">
+              <WorkSettingsForm work={work} canEdit={canEdit} />
+            </Card>
+          )}
+          {tab === "leave" && quota && (
+            <Card title="สิทธิ์วันลาต่อปี" description="ใช้กับพนักงานทุกคน นับตามปีปฏิทิน (ม.ค.-ธ.ค.)">
+              <LeaveQuotaForm quota={quota} canEdit={canEdit} />
+            </Card>
           )}
         </div>
       </div>

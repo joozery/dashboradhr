@@ -43,6 +43,7 @@ export function LeaveTable({ rows, canDecide }: { rows: LeaveRow[]; canDecide: b
             <td data-label="เหตุผล" data-priority="low" className={s.reason}>
               <div className={s.block}>
                 {l.reason || "–"}
+                {l.attachment && <a href={`/leave/${l._id}/attachment`} target="_blank" rel="noreferrer" className={s.note}>📎 {l.attachment.name}</a>}
                 {l.decisionNote && <span className={s.note}>หมายเหตุ: {l.decisionNote}</span>}
               </div>
             </td>

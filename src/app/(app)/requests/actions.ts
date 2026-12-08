@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
+import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
-import { isMonth } from "@/lib/format";
+import { isDate, isMonth } from "@/lib/format";
 
 const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
 
@@ -19,6 +20,7 @@ export async function decideRequest(id: string, decision: "approved" | "rejected
     { $set: { status: decision, decidedBy: user.id, decidedAt: new Date().toISOString(), decisionNote: note.trim().slice(0, 300) } },
   );
   if (result.matchedCount === 0) return "คำขอนี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
+  await audit("request.decide", id, `${decision}${note.trim() ? " · " + note.trim().slice(0, 100) : ""}`);
   refresh();
   return "";
 }
@@ -54,6 +56,15 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
     if (amount > employee.salary + employee.positionAllowance) return fail("จำนวนเงินเกินรายได้ต่อเดือนของพนักงาน");
     doc.amount = Math.round(amount);
     doc.note = text("note").slice(0, 300);
+  } else if (kind === "ot") {
+    const otDate = text("otDate");
+    const otHours = Number(text("otHours"));
+    if (!isDate(otDate)) return fail("กรุณาเลือกวันที่ทำ OT");
+    if (!Number.isFinite(otHours) || otHours < 0.5 || otHours > 12 || (otHours * 2) % 1 !== 0) return fail("จำนวนชั่วโมง OT ต้องอยู่ระหว่าง 0.5-12 (ทีละ 0.5)");
+    if (await requests.findOne({ employee: employee._id, kind: "ot", otDate, status: { $in: ["pending", "approved"] } })) return fail("พนักงานมีคำขอ OT ของวันนี้อยู่แล้ว");
+    doc.otDate = otDate;
+    doc.otHours = otHours;
+    doc.note = text("note").slice(0, 300);
   } else if (kind === "slip") {
     const month = text("month");
     if (!isMonth(month)) return fail("กรุณาเลือกเดือนของสลิป");
@@ -66,6 +77,7 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
   }
 
   await requests.insertOne(doc);
+  await audit("request.create", employee._id, `${kind}${approveNow ? " (อนุมัติทันที)" : ""}`);
   refresh();
   return { error: "", saved: Date.now() };
 }

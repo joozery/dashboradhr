@@ -12,7 +12,7 @@ import s from "./ChangePasswordForm.module.css";
 const initial: FormState = { error: "", saved: 0 };
 
 export function ChangePasswordForm() {
-  const { state, pending, formProps } = useServerForm(changeOwnPassword, initial);
+  const { state, pending, formProps } = useServerForm(changeOwnPassword, initial, undefined, "เปลี่ยนรหัสผ่านแล้ว");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   useEffect(() => { if (state.saved) { setNext(""); setConfirm(""); } }, [state.saved]);
@@ -32,7 +32,6 @@ export function ChangePasswordForm() {
         <div className={s.actions}>
           <Button disabled={pending}>{pending ? "กำลังบันทึก…" : "เปลี่ยนรหัสผ่าน"}</Button>
           {state.error && <p className={s.error} role="alert">{state.error}</p>}
-          {!state.error && state.saved > 0 && <p className={s.success} role="status">เปลี่ยนรหัสผ่านแล้ว</p>}
         </div>
       </div>
       <aside className={s.tips} aria-label="เงื่อนไขรหัสผ่าน">

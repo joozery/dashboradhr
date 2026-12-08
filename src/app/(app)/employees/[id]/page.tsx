@@ -1,6 +1,8 @@
 import { ArrowLeft, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
+import { EmployeeDocuments } from "@/components/employees/EmployeeDocuments";
+import { PhotoUpload } from "@/components/employees/PhotoUpload";
 import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
 import { Avatar } from "@/components/ui/Avatar";
@@ -13,6 +15,7 @@ import { Table } from "@/components/ui/Table";
 import { requireUser } from "@/lib/auth";
 import { LEAVE_TYPES, canManage } from "@/lib/config";
 import { baht, DAY_NAMES, tenure } from "@/lib/format";
+import { leaveBalance, getLeaveQuota } from "@/lib/leave-quota";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
 import { formatIdCard } from "@/lib/thai-id";
 import s from "./profile.module.css";
@@ -23,7 +26,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const profile = await getEmployeeProfile(id);
   if (!profile) notFound();
   const { employee: e, branch, history, hasPassword } = profile;
-  const usage = await getLeaveUsage(e._id);
+  const [usage, quota] = await Promise.all([getLeaveUsage(e._id), getLeaveQuota()]);
   const isHr = canManage(user.role);
 
   const idCard = formatIdCard(e.idCard);
@@ -33,7 +36,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
     <>
       <ButtonLink href="/employees" variant="ghost" size="sm" className={s.back}><ArrowLeft size={16} />พนักงานทั้งหมด</ButtonLink>
       <header className={s.head}>
-        <Avatar name={e.firstName} size="lg" />
+        <Avatar name={e.firstName} size="lg" src={e.photo ? `/employees/${e._id}/file/photo?v=${e.photo.key.slice(-12)}` : undefined} />
         <div>
           <h1 className={s.name}>{e.prefix}{e.firstName} {e.lastName}</h1>
           <p className="muted">{e.code} · {e.position} · {branch?.name}</p>
@@ -41,6 +44,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         {e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}
         {isHr && (
           <div className={s.action}>
+            <PhotoUpload employeeId={e._id} />
             <ButtonLink href={`/employees/${e._id}/edit`} variant="secondary"><Pencil size={16} />แก้ไขข้อมูล</ButtonLink>
             <ResetPasswordDialog id={e._id} code={e.code} name={`${e.firstName} ${e.lastName}`} />
             <ToggleActiveButton id={e._id} active={e.active} />
@@ -82,10 +86,24 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             ...(hasPassword && e.mustChangePassword ? [{ label: "สถานะ", value: <Badge tone="info">รอพนักงานเปลี่ยนรหัสครั้งแรก</Badge> }] : []),
           ]} />
         </Card>
-        <Card title="การลาปีนี้" description="วันลาที่อนุมัติแล้ว">
-          <DescriptionList items={Object.entries(LEAVE_TYPES).map(([k, label]) => ({ label, value: `${usage[k as keyof typeof usage]} วัน` }))} />
+        <Card title="การลาปีนี้" description="วันลาที่อนุมัติแล้ว เทียบกับสิทธิ์ต่อปี">
+          <DescriptionList items={Object.entries(LEAVE_TYPES).map(([k, label]) => {
+            const b = leaveBalance(quota[k as keyof typeof quota], usage[k as keyof typeof usage]);
+            return {
+              label,
+              value: (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  {b.quota === 0 ? `${b.used} วัน (ไม่จำกัด)` : `${b.used} / ${b.quota} วัน · เหลือ ${b.remaining}`}
+                  {b.out && <Badge tone="danger">หมดแล้ว</Badge>}
+                  {b.low && <Badge tone="danger">ใกล้หมด</Badge>}
+                </span>
+              ),
+            };
+          })} />
         </Card>
       </div>
+
+      {isHr && <div style={{ marginTop: 16 }}><EmployeeDocuments employeeId={e._id} documents={e.documents ?? []} canEdit /></div>}
 
       <h2 className={s.section}>การลงเวลา 14 วันล่าสุด</h2>
       <Table>

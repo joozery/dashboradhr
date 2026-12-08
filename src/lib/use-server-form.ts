@@ -1,3 +1,4 @@
+import { useToast } from "@/components/feedback/FeedbackProvider";
 import { useActionState, useEffect, useRef, useTransition, type FormEvent } from "react";
 
 type State = { error: string; saved: number };
@@ -7,7 +8,8 @@ type State = { error: string; saved: number };
  * submit, even when the server answers with a validation error. Here the form is only reset on success
  * (so a popup reopens empty), and kept as typed on error.
  */
-export function useServerForm(action: (prev: State, formData: FormData) => Promise<State>, initial: State, onSaved?: () => void) {
+export function useServerForm(action: (prev: State, formData: FormData) => Promise<State>, initial: State, onSaved?: () => void, successMessage: string | false = "บันทึกเรียบร้อยแล้ว") {
+  const toast = useToast();
   const [state, dispatch] = useActionState(action, initial);
   const [pending, start] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
@@ -17,9 +19,10 @@ export function useServerForm(action: (prev: State, formData: FormData) => Promi
     if (state.saved && state.saved !== notified.current) {
       notified.current = state.saved;
       ref.current?.reset();
+      if (successMessage) toast.success(successMessage);
       onSaved?.();
     }
-  }, [state.saved, onSaved]);
+  }, [state.saved, onSaved, successMessage, toast]);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

@@ -2,17 +2,18 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Clock3, Users, UserRoundCheck, Wallet } from "lucide-react";
 import { AttendanceToday } from "@/components/overview/AttendanceToday";
 import { BranchHeadcount } from "@/components/overview/BranchHeadcount";
+import { LeaveAlerts } from "@/components/overview/LeaveAlerts";
 import { MissingList } from "@/components/overview/MissingList";
 import { requireUser } from "@/lib/auth";
-import { SHIFT_START } from "@/lib/config";
+import { getWorkSettings } from "@/lib/work-settings";
 import { bangkokDate, baht, thaiDate } from "@/lib/format";
-import { getAttendance, getHeadcountByBranch } from "@/lib/queries";
+import { getAttendance, getHeadcountByBranch, getLeaveAlerts } from "@/lib/queries";
 import s from "./overview.module.css";
 
 export default async function OverviewPage() {
   const user = await requireUser();
   const today = bangkokDate();
-  const [attendance, headcount] = await Promise.all([getAttendance(today), getHeadcountByBranch()]);
+  const [attendance, headcount, leaveAlerts, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getWorkSettings()]);
   const { summary, working } = attendance;
   const checkedIn = summary.onTime + summary.late;
   const attendanceRate = working > 0 ? Math.min(100, Math.round((checkedIn / working) * 100)) : 0;
@@ -56,7 +57,7 @@ export default async function OverviewPage() {
           <span className={`${s.metricIcon} ${s.orange}`}><Clock3 size={21} aria-hidden="true" /></span>
           <p>มาสายวันนี้</p>
           <strong>{summary.late}<small> คน</small></strong>
-          <span className={s.metricHint}>เข้างานหลัง {SHIFT_START}</span>
+          <span className={s.metricHint}>เข้างานหลัง {work.shiftStart}</span>
         </div>
         <div className={s.metric}>
           <span className={`${s.metricIcon} ${s.blue}`}><Wallet size={21} aria-hidden="true" /></span>
@@ -78,7 +79,10 @@ export default async function OverviewPage() {
           <AttendanceToday summary={summary} working={working} />
           <BranchHeadcount branches={headcount.branches} />
         </div>
-        <MissingList rows={missing} />
+        <div className={s.stack}>
+          <MissingList rows={missing} />
+          <LeaveAlerts alerts={leaveAlerts} />
+        </div>
       </div>
     </div>
   );
