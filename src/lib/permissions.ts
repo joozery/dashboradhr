@@ -3,7 +3,7 @@ import { collections } from "./db";
 import type { Role } from "./config";
 
 /**
- * Executives always see pay figures. Whether HR does is the executive's choice (settings › เวลาทำงาน / OT › สิทธิ์การมองเห็น,
+ * Executives always see pay figures. Whether HR does is the executive's choice (settings › เวลาทำงาน › สิทธิ์การมองเห็น,
  * stored as settings _id "permissions"). Default: visible, so nothing changes until an executive turns it off.
  */
 export async function hrSeesSalary(): Promise<boolean> {

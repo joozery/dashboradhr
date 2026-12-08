@@ -84,7 +84,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </section>
           )}
           {tab === "work" && work && (
-            <Card title="เวลาทำงานและ OT" description="ใช้กับพนักงานทุกคนและทุกสาขา">
+            <Card title="เวลาทำงาน" description="ใช้กับพนักงานทุกคนและทุกสาขา">
               <WorkSettingsForm work={work} canEdit={canEdit} />
             </Card>
           )}

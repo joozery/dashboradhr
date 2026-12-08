@@ -43,13 +43,6 @@ export function RequestForm({ employees, successHref, cancelHref }: { employees:
           <Field label="เวลาออกงานที่ถูกต้อง (ถ้ามี)"><Input type="time" name="fixOut" /></Field>
         </>
       )}
-      {kind === "ot" && (
-        <>
-          <Field label="วันที่ทำ OT"><Input type="date" name="otDate" required /></Field>
-          <Field label="จำนวนชั่วโมง"><Input type="number" name="otHours" min={0.5} max={12} step={0.5} defaultValue={1} required /></Field>
-          <Field label="เหตุผล / งานที่ทำ" className={s.full}><Input name="note" maxLength={300} placeholder="เช่น ปิดงานลูกค้า" /></Field>
-        </>
-      )}
       {kind === "slip" && <Field label="เดือนของสลิป" className={s.full}><Input type="month" name="month" required /></Field>}
       {kind === "certificate" && (
         <>

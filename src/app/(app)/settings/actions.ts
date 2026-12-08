@@ -185,24 +185,22 @@ export async function saveLeaveQuota(prev: FormState, formData: FormData): Promi
   return ok();
 }
 
-/** Shift hours (late = after the start) and the overtime pay multiplier. */
+/** Shift hours (late = after the start), advance limit and alert thresholds. */
 export async function saveWorkSettings(prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser(MANAGERS);
   const fail = failWith(prev);
   const shiftStart = text(formData, "shiftStart");
   const shiftEnd = text(formData, "shiftEnd");
-  const otMultiplier = Number(text(formData, "otMultiplier"));
   if (!isTime(shiftStart) || !isTime(shiftEnd)) return fail("กรุณาระบุเวลาเข้า-ออกงานให้ถูกต้อง");
   if (shiftEnd <= shiftStart) return fail("เวลาออกงานต้องหลังเวลาเข้างาน");
-  if (!Number.isFinite(otMultiplier) || otMultiplier < 1 || otMultiplier > 5) return fail("อัตรา OT ต้องอยู่ระหว่าง 1-5 เท่า");
   const advanceLimitPct = Number(text(formData, "advanceLimitPct"));
   if (!Number.isFinite(advanceLimitPct) || advanceLimitPct < 0 || advanceLimitPct > 100) return fail("วงเงินเบิกล่วงหน้าต้องอยู่ระหว่าง 0-100% ของเงินเดือน");
   const alertNums = (["lateAlert", "absentAlert", "staleDays"] as const).map((k) => Number(text(formData, k)));
   if (alertNums.some((n, i) => !Number.isInteger(n) || n < 0 || n > (i === 2 ? 60 : 31))) return fail("เกณฑ์แจ้งเตือนต้องเป็นจำนวนเต็ม (0 = ปิดการแจ้งเตือน)");
   const [lateAlert, absentAlert, staleDays] = alertNums;
   const { settings } = await collections();
-  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, otMultiplier, advanceLimitPct, lateAlert, absentAlert, staleDays } }, { upsert: true });
-  await audit("settings.work", undefined, `${shiftStart}-${shiftEnd} · OT x${otMultiplier}`);
+  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, advanceLimitPct, lateAlert, absentAlert, staleDays } }, { upsert: true });
+  await audit("settings.work", undefined, `${shiftStart}-${shiftEnd}`);
   revalidatePath("/", "layout");
   return ok();
 }

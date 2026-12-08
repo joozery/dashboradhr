@@ -75,15 +75,6 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
     if (!isTime(fixIn) || (fixOut && (!isTime(fixOut) || fixOut <= fixIn))) return fail("เวลาเข้า/ออกไม่ถูกต้อง (เวลาออกต้องหลังเวลาเข้า)");
     doc.fixDate = fixDate; doc.fixIn = fixIn; if (fixOut) doc.fixOut = fixOut;
     doc.note = text("note").slice(0, 300);
-  } else if (kind === "ot") {
-    const otDate = text("otDate");
-    const otHours = Number(text("otHours"));
-    if (!isDate(otDate)) return fail("กรุณาเลือกวันที่ทำ OT");
-    if (!Number.isFinite(otHours) || otHours < 0.5 || otHours > 12 || (otHours * 2) % 1 !== 0) return fail("จำนวนชั่วโมง OT ต้องอยู่ระหว่าง 0.5-12 (ทีละ 0.5)");
-    if (await requests.findOne({ employee: employee._id, kind: "ot", otDate, status: { $in: ["pending", "approved"] } })) return fail("พนักงานมีคำขอ OT ของวันนี้อยู่แล้ว");
-    doc.otDate = otDate;
-    doc.otHours = otHours;
-    doc.note = text("note").slice(0, 300);
   } else if (kind === "slip") {
     const month = text("month");
     if (!isMonth(month)) return fail("กรุณาเลือกเดือนของสลิป");

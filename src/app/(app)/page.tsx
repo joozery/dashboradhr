@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarCheck, ClipboardList, Clock3, UserRoundCheck, UserRoundX, Users, Wallet } from "lucide-react";
 import { AttendanceToday } from "@/components/overview/AttendanceToday";
 import { BranchHeadcount } from "@/components/overview/BranchHeadcount";
-import { OvertimeCard } from "@/components/overview/OvertimeCard";
 import { RuleAlerts } from "@/components/overview/RuleAlerts";
 import { LeaveAlerts } from "@/components/overview/LeaveAlerts";
 import { MissingList } from "@/components/overview/MissingList";
@@ -10,7 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { canSeeSalary, MASK } from "@/lib/permissions";
 import { getWorkSettings } from "@/lib/work-settings";
 import { bangkokDate, baht } from "@/lib/format";
-import { getAttendance, getHeadcountByBranch, getLeaveAlerts, getOvertimeStats, getRuleAlerts } from "@/lib/queries";
+import { getAttendance, getHeadcountByBranch, getLeaveAlerts, getRuleAlerts } from "@/lib/queries";
 import s from "./overview.module.css";
 
 const greeting = () => {
@@ -21,7 +20,7 @@ const greeting = () => {
 export default async function OverviewPage() {
   const user = await requireUser();
   const today = bangkokDate();
-  const [attendance, headcount, leaveAlerts, ruleAlerts, otStats, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getRuleAlerts(), getOvertimeStats(), getWorkSettings()]);
+  const [attendance, headcount, leaveAlerts, ruleAlerts, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getRuleAlerts(), getWorkSettings()]);
   const showSalary = await canSeeSalary(user.role);
   const { summary, working } = attendance;
   const missing = attendance.items.filter((item) => item.status === "missing");
@@ -71,7 +70,6 @@ export default async function OverviewPage() {
         <RuleAlerts alerts={ruleAlerts} />
         <div className={s.stack}>
           <BranchHeadcount branches={headcount.branches} total={headcount.total} />
-          <OvertimeCard stats={otStats} />
           <LeaveAlerts alerts={leaveAlerts} />
         </div>
       </div>

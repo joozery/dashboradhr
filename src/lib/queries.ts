@@ -222,7 +222,6 @@ export type PayrollRow = {
   absentDays: number; // effective (override or automatic)
   autoAbsentDays: number;
   leaveDays: number;
-  otHours: number;
   adjustment?: Pick<PayrollAdjustmentDoc, "commission" | "otherEarnings" | "otherDeductions" | "bonus" | "diligence" | "tax" | "absentDays" | "note">;
   slip: Payslip;
 };
@@ -242,22 +241,20 @@ export async function getPayroll(ym: string) {
     const adjs = await adjustments.find({ month: ym }).toArray();
     const adjBy = new Map(adjs.map((a) => [a.employee, a]));
     const rows: PayrollRow[] = run.payslips.map((p) => ({
-      employeeId: p.employee, code: p.code, name: p.name, branch: p.branch, absentDays: p.absentDays, autoAbsentDays: p.absentDays, leaveDays: 0, otHours: 0,
+      employeeId: p.employee, code: p.code, name: p.name, branch: p.branch, absentDays: p.absentDays, autoAbsentDays: p.absentDays, leaveDays: 0,
       adjustment: adjBy.get(p.employee), slip: p.slip,
     }));
     return { rows, closed: { at: run.closedAt, by: run.closedBy }, noPunchData: false };
   }
 
   const today = bangkokDate();
-  const work = await getWorkSettings();
-  const [staff, branchList, punchRows, leaveRows, advRows, adjRows, otRows] = await Promise.all([
+  const [staff, branchList, punchRows, leaveRows, advRows, adjRows] = await Promise.all([
     employees.find({ active: true, startDate: { $lte: end } }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     branches.find().toArray(),
     punches.find({ date: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, date: 1 } }).toArray(),
     leaves.find({ status: "approved", startDate: { $lte: end }, endDate: { $gte: `${ym}-01` } }).toArray(),
     requests.find({ kind: "advance", status: "approved", createdAt: { $gte: `${ym}-01`, $lt: `${addDays(end, 1)}` } }, { projection: { employee: 1, amount: 1 } }).toArray(),
     adjustments.find({ month: ym }).toArray(),
-    requests.find({ kind: "ot", status: "approved", otDate: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, otHours: 1 } }).toArray(),
   ]);
 
   const holidaySet = await getHolidaySet(`${ym}-01`, end);
@@ -276,19 +273,17 @@ export async function getPayroll(ym: string) {
     }
     if (noPunchData) autoAbsent = 0; // no attendance recorded at all: never deduct automatically
     const adj = adjBy.get(e._id);
-    const otHours = otRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.otHours ?? 0), 0);
     const absentDays = adj?.absentDays ?? autoAbsent;
     const slip = computePayslip({
       salary: e.salary, allowance: e.positionAllowance,
       commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? 0, tax: adj?.tax ?? 0,
       advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
       absentDays,
-      otHours, otMultiplier: work.otMultiplier,
     });
     return {
       employeeId: e._id, code: e.code, name: `${e.prefix}${e.firstName} ${e.lastName}`,
       branch: branchList.find((b) => b._id === e.branchId)?.name ?? "",
-      absentDays, autoAbsentDays: autoAbsent, leaveDays, otHours,
+      absentDays, autoAbsentDays: autoAbsent, leaveDays,
       adjustment: adj && { commission: adj.commission, otherEarnings: adj.otherEarnings, otherDeductions: adj.otherDeductions, bonus: adj.bonus, diligence: adj.diligence, tax: adj.tax, absentDays: adj.absentDays, note: adj.note },
       slip,
     };
@@ -355,7 +350,7 @@ export async function getLeaveAlerts(): Promise<LeaveAlert[]> {
   return alerts.sort((a, b) => Number(b.out) - Number(a.out) || a.remaining - b.remaining);
 }
 
-export type AttendanceReportRow = { employee: EmployeeDoc; branch?: BranchDoc; worked: number; onTime: number; late: number; lateMinutes: number; absent: number; leave: number; workedMinutes: number; overtimeMinutes: number };
+export type AttendanceReportRow = { employee: EmployeeDoc; branch?: BranchDoc; worked: number; onTime: number; late: number; lateMinutes: number; absent: number; leave: number; workedMinutes: number };
 
 /** Per-employee attendance totals for a month (days up to today only), using the same status rules as the daily view. */
 export async function getMonthlyAttendanceReport(ym: string): Promise<AttendanceReportRow[]> {
@@ -374,14 +369,13 @@ export async function getMonthlyAttendanceReport(ym: string): Promise<Attendance
   ]);
   const punchOf = new Map(punchRows.map((p) => [`${p.employee}|${p.date}`, p]));
   return staff.map((employee) => {
-    const row: AttendanceReportRow = { employee, branch: branchList.find((b) => b._id === employee.branchId), worked: 0, onTime: 0, late: 0, lateMinutes: 0, absent: 0, leave: 0, workedMinutes: 0, overtimeMinutes: 0 };
+    const row: AttendanceReportRow = { employee, branch: branchList.find((b) => b._id === employee.branchId), worked: 0, onTime: 0, late: 0, lateMinutes: 0, absent: 0, leave: 0, workedMinutes: 0 };
     for (let d = employee.startDate > first ? employee.startDate : first; d <= end; d = addDays(d, 1)) {
       const p = punchOf.get(`${employee._id}|${d}`);
       const onLeave = leaveRows.some((l) => l.employee === employee._id && l.startDate <= d && l.endDate >= d);
       const st = statusFor(employee.dayOff, d, p?.checkIn, onLeave, holidaySet.has(d), employee.shiftStart ?? work.shiftStart);
       if (st === "on-time") { row.onTime++; row.worked++; } else if (st === "late") { row.late++; row.worked++; row.lateMinutes += Math.max(0, minutesOf(bangkokTime(p!.checkIn)) - minutesOf(employee.shiftStart ?? work.shiftStart)); }
       else if (st === "leave") row.leave++; else if (st === "missing" && d < today) row.absent++;
-      if (p?.checkOut) row.overtimeMinutes += Math.max(0, minutesOf(bangkokTime(p.checkOut)) - minutesOf(employee.shiftEnd ?? work.shiftEnd));
       if (p?.checkOut) row.workedMinutes += Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000));
     }
     return row;
@@ -448,19 +442,4 @@ export async function getRuleAlerts(): Promise<RuleAlert[]> {
     if (q > 0) alerts.push({ id: "stale-req", tone: "warning", title: `คำขอค้างอนุมัติ ${q} รายการ`, detail: `เกิน ${work.staleDays} วันแล้ว`, href: "/requests?status=pending" });
   }
   return alerts.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
-}
-
-/** This month's overtime picture: approved OT requests vs. hours people actually stayed past their shift end. */
-export async function getOvertimeStats() {
-  const month = bangkokDate().slice(0, 7);
-  const { requests } = await collections();
-  const [approved, pending, report] = await Promise.all([
-    requests.find({ kind: "ot", status: "approved", otDate: { $gte: `${month}-01`, $lte: `${month}-31` } }, { projection: { otHours: 1 } }).toArray(),
-    requests.countDocuments({ kind: "ot", status: "pending" }),
-    getMonthlyAttendanceReport(month),
-  ]);
-  const approvedHours = approved.reduce((s, r) => s + (r.otHours ?? 0), 0);
-  const stayedHours = Math.round((report.reduce((s, r) => s + r.overtimeMinutes, 0) / 60) * 10) / 10;
-  const top = report.filter((r) => r.overtimeMinutes > 0).sort((a, b) => b.overtimeMinutes - a.overtimeMinutes).slice(0, 3).map((r) => ({ name: `${r.employee.firstName} ${r.employee.lastName}`, hours: Math.round((r.overtimeMinutes / 60) * 10) / 10 }));
-  return { approvedHours, approvedCount: approved.length, pending, stayedHours, top };
 }
