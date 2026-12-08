@@ -32,6 +32,8 @@ export const AUDIT_ACTIONS = {
   "payroll.adjust": "ปรับรายการเงินเดือน",
   "payroll.export": "ส่งออกรายงานเงินเดือน",
   "report.export": "ส่งออกรายงาน",
+  "payroll.request": "ส่งขออนุมัติงวดเงินเดือน",
+  "payroll.approve": "อนุมัติงวดเงินเดือน",
   "payroll.close": "ปิดงวดเงินเดือน",
   "payroll.reopen": "เปิดงวดเงินเดือนอีกครั้ง",
 } as const;

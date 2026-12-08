@@ -1,12 +1,13 @@
 import { AlertTriangle, Banknote, Lock, ShieldPlus, Wallet } from "lucide-react";
 import { canManage } from "@/lib/config";
-import { CloseMonthBar } from "@/components/payroll/CloseMonthBar";
+import { CloseMonthBar, type ApprovalState } from "@/components/payroll/CloseMonthBar";
 import { MonthNav } from "@/components/payroll/MonthNav";
 import { PayrollTable } from "@/components/payroll/PayrollTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
+import { collections } from "@/lib/db";
 import { baht, bangkokDate, isMonth, thaiMonth } from "@/lib/format";
 import { getPayroll, payrollTotals } from "@/lib/queries";
 import s from "./payroll.module.css";
@@ -18,6 +19,9 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
   const month = isMonth(raw) && raw <= current ? raw : current;
 
   const { rows, closed, noPunchData } = await getPayroll(month);
+  const ap = (await (await collections()).settings.findOne({ _id: `payrollApproval:${month}` })) as { net: number; approvedAt?: string; approvedBy?: string } | null;
+  const netNow = Math.round(rows.reduce((s, r) => s + r.slip.net, 0) * 100) / 100;
+  const approval: ApprovalState = !ap ? { status: "none" } : ap.net !== netNow ? { status: "stale" } : ap.approvedAt ? { status: "approved", by: ap.approvedBy } : { status: "requested" };
   const totals = payrollTotals(rows);
   const canEdit = canManage(user.role) && !closed;
 
@@ -40,7 +44,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
         <StatCard icon={ShieldPlus} label="ประกันสังคมรวม" value={`฿${baht(totals.sso)}`} hint="ส่วนของลูกจ้าง 5%" />
         <StatCard icon={Wallet} tone="warning" label="เบิกล่วงหน้ารวม" value={`฿${baht(totals.advances)}`} hint="อนุมัติแล้วในเดือนนี้" />
       </StatGrid>
-      <div className={s.toolbar}><CloseMonthBar month={month} closed={Boolean(closed)} canEdit={canManage(user.role)} /></div>
+      <div className={s.toolbar}><CloseMonthBar month={month} closed={Boolean(closed)} canEdit={canManage(user.role)} isExecutive={user.role === "executive"} approval={approval} /></div>
       <PayrollTable rows={rows} month={month} canEdit={canEdit} />
     </>
   );
