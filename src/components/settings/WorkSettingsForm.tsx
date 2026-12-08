@@ -17,6 +17,7 @@ export function WorkSettingsForm({ work, canEdit }: { work: WorkSettings; canEdi
       <Field label="เวลาเข้างาน (เข้าหลังเวลานี้นับว่าสาย)"><Input type="time" name="shiftStart" defaultValue={work.shiftStart} disabled={!canEdit} required /></Field>
       <Field label="เวลาออกงาน"><Input type="time" name="shiftEnd" defaultValue={work.shiftEnd} disabled={!canEdit} required /></Field>
       <Field label="อัตราค่าล่วงเวลา OT (เท่าของค่าแรงรายชั่วโมง)" className={f.full}><Input type="number" name="otMultiplier" min={1} max={5} step={0.1} defaultValue={work.otMultiplier} disabled={!canEdit} required /></Field>
+      <Field label="วงเงินเบิกล่วงหน้าต่อเดือน (% ของเงินเดือน)" className={f.full}><Input type="number" name="advanceLimitPct" min={0} max={100} step={1} defaultValue={work.advanceLimitPct} disabled={!canEdit} required /></Field>
       <p className={`${f.full} muted`} style={{ fontSize: 13 }}>ค่าแรงรายชั่วโมง = เงินเดือน ÷ 30 วัน ÷ 8 ชั่วโมง คำนวณ OT จากคำขอที่อนุมัติแล้วเข้าสลิปเงินเดือนของเดือนนั้นอัตโนมัติ</p>
       {canEdit && (
         <div className={`${f.full} ${f.footer}`}>

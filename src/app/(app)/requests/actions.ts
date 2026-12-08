@@ -6,7 +6,8 @@ import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
-import { isDate, isMonth } from "@/lib/format";
+import { bangkokDate, isDate, isMonth } from "@/lib/format";
+import { advanceHeadroom, getWorkSettings } from "@/lib/work-settings";
 
 const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
 
@@ -54,6 +55,8 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
     const amount = Number(text("amount"));
     if (!Number.isFinite(amount) || amount <= 0) return fail("กรุณาระบุจำนวนเงินให้ถูกต้อง");
     if (amount > employee.salary + employee.positionAllowance) return fail("จำนวนเงินเกินรายได้ต่อเดือนของพนักงาน");
+    const room = await advanceHeadroom(employee, (await getWorkSettings()).advanceLimitPct, bangkokDate().slice(0, 7));
+    if (amount > room) return fail(`เกินวงเงินเบิกล่วงหน้าของเดือนนี้ (เหลือ ${room.toLocaleString("th-TH")} บาท)`);
     doc.amount = Math.round(amount);
     doc.note = text("note").slice(0, 300);
   } else if (kind === "ot") {

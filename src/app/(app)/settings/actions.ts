@@ -195,8 +195,10 @@ export async function saveWorkSettings(prev: FormState, formData: FormData): Pro
   if (!isTime(shiftStart) || !isTime(shiftEnd)) return fail("กรุณาระบุเวลาเข้า-ออกงานให้ถูกต้อง");
   if (shiftEnd <= shiftStart) return fail("เวลาออกงานต้องหลังเวลาเข้างาน");
   if (!Number.isFinite(otMultiplier) || otMultiplier < 1 || otMultiplier > 5) return fail("อัตรา OT ต้องอยู่ระหว่าง 1-5 เท่า");
+  const advanceLimitPct = Number(text(formData, "advanceLimitPct"));
+  if (!Number.isFinite(advanceLimitPct) || advanceLimitPct < 0 || advanceLimitPct > 100) return fail("วงเงินเบิกล่วงหน้าต้องอยู่ระหว่าง 0-100% ของเงินเดือน");
   const { settings } = await collections();
-  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, otMultiplier } }, { upsert: true });
+  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, otMultiplier, advanceLimitPct } }, { upsert: true });
   await audit("settings.work", undefined, `${shiftStart}-${shiftEnd} · OT x${otMultiplier}`);
   revalidatePath("/", "layout");
   return ok();
