@@ -9,14 +9,14 @@ const shift = (ym: string, by: number) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
 
-export function MonthNav({ month }: { month: string }) {
+export function MonthNav({ month, basePath = "/payroll" }: { month: string; basePath?: string }) {
   const current = bangkokDate().slice(0, 7);
   return (
     <div className={s.nav}>
-      <ButtonLink href={`/payroll?month=${shift(month, -1)}`} variant="secondary" size="sm" aria-label="เดือนก่อนหน้า"><ChevronLeft size={16} /></ButtonLink>
+      <ButtonLink href={`${basePath}?month=${shift(month, -1)}`} variant="secondary" size="sm" aria-label="เดือนก่อนหน้า"><ChevronLeft size={16} /></ButtonLink>
       <span className={s.label}>{thaiMonth(month)}</span>
-      {month < current ? <ButtonLink href={`/payroll?month=${shift(month, 1)}`} variant="secondary" size="sm" aria-label="เดือนถัดไป"><ChevronRight size={16} /></ButtonLink> : <span className={s.spacer} />}
-      {month !== current && <ButtonLink href="/payroll" variant="ghost" size="sm">เดือนนี้</ButtonLink>}
+      {month < current ? <ButtonLink href={`${basePath}?month=${shift(month, 1)}`} variant="secondary" size="sm" aria-label="เดือนถัดไป"><ChevronRight size={16} /></ButtonLink> : <span className={s.spacer} />}
+      {month !== current && <ButtonLink href={basePath} variant="ghost" size="sm">เดือนนี้</ButtonLink>}
     </div>
   );
 }

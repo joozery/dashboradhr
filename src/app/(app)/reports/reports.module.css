@@ -1,0 +1,5 @@
+.grid { display: grid; gap: 10px; }
+.item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: var(--brand-soft); color: #7a5b00; }
+.text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.text span { font-size: 13px; color: var(--muted); }
