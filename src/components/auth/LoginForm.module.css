@@ -1,3 +1,8 @@
-.form { display: grid; gap: 18px; width: min(100%, 360px); }
-.title { font-size: 26px; font-weight: 700; }
+.form { display: grid; gap: 22px; width: min(100%, 440px); }
+.title { font-size: 36px; font-weight: 700; line-height: 1.2; }
+.form p:not(.error) { margin-top: 6px; font-size: 17px; }
+.form label { gap: 8px; }
+.form label > span { font-size: 16px; }
+.form input { height: 52px; padding: 0 14px; font-size: 17px; }
+.form > button { min-height: 54px; font-size: 18px; font-weight: 700; }
 .error { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-bg); color: var(--danger); font-size: 14px; }

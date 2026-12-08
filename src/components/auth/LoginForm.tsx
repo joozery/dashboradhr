@@ -23,7 +23,7 @@ export function LoginForm() {
       <Field label="ชื่อผู้ใช้"><Input name="username" autoComplete="username" autoCapitalize="none" required /></Field>
       <Field label="รหัสผ่าน"><Input name="password" type="password" autoComplete="current-password" required /></Field>
       {error && <p className={s.error} role="alert">{error}</p>}
-      <Button disabled={pending} style={{ padding: 12 }}>{pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</Button>
+      <Button disabled={pending}>{pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</Button>
     </form>
   );
 }
