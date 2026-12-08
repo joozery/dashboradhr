@@ -1,4 +1,17 @@
-.legend { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
-.legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
-.dot { width: 10px; height: 10px; border-radius: 50%; }
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(20px, 3vw, 40px); padding: clamp(22px, 2.6vw, 32px); border-radius: 20px; color: #fff; background: linear-gradient(100deg, #15171b 0%, rgb(21 23 27 / .96) 45%, rgb(21 23 27 / .55) 100%), url("/attendance-banner-generated.webp") 80% center / cover no-repeat; box-shadow: var(--shadow-md); }
+.ring { position: relative; width: 168px; height: 168px; flex: none; }
+.ring svg { display: block; transform: rotate(-90deg); }
+.ringText { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ringText strong { font-size: 38px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.ringText span { margin-top: 4px; color: #b9bdc6; font-size: 12px; }
+.body h2 { font-size: clamp(20px, 1.9vw, 25px); font-weight: 800; letter-spacing: -.02em; }
+.body h2 em { color: var(--brand); font-style: normal; }
+.sub { margin-top: 4px; color: #b9bdc6; font-size: 13px; }
+.legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+.legend li { padding: 11px 12px; border: 1px solid rgb(255 255 255 / .14); border-radius: 12px; background: rgb(255 255 255 / .07); }
+.legend .label { display: flex; align-items: center; gap: 7px; color: #cfd3da; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend strong { display: block; margin-top: 3px; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.link { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 8px 13px; border-radius: 9px; background: var(--brand); color: var(--ink); font-size: 12px; font-weight: 800; text-decoration: none; transition: background .15s, transform .15s; }
+.link:hover { background: #ffe74a; transform: translateY(-1px); }
+@media (max-width: 600px) { .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; } .legend { width: 100%; } .link { justify-self: center; } }

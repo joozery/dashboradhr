@@ -11,11 +11,14 @@ export function RuleAlerts({ alerts }: { alerts: RuleAlert[] }) {
       {alerts.length === 0 ? (
         <EmptyState title="ไม่มีรายการที่ต้องติดตาม" description="ไม่มีใครเข้าเกณฑ์แจ้งเตือนในตอนนี้" />
       ) : (
-        <ul className={s.list}>
+        <ul className={s.alerts}>
           {alerts.map((a) => (
             <li key={a.id}>
-              <Link href={a.href}>{a.title}</Link>
-              <span className={s.branch}>{a.detail}</span>
+              <span className={`${s.bar} ${s[a.tone === "danger" ? "danger" : "warning"]}`} />
+              <div style={{ minWidth: 0 }}>
+                <Link className={s.alertTitle} href={a.href}>{a.title}</Link>
+                <span className={s.alertDetail}>{a.detail}</span>
+              </div>
               <Badge tone={a.tone}>{a.tone === "danger" ? "ควรติดตาม" : "เฝ้าระวัง"}</Badge>
             </li>
           ))}

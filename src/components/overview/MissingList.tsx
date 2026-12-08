@@ -11,7 +11,7 @@ export function MissingList({ rows }: { rows: AttendanceRow[] }) {
       {rows.length === 0 ? (
         <EmptyState title="ลงเวลาครบแล้ว" description="ไม่มีพนักงานที่ค้างลงเวลา" />
       ) : (
-        <ul className={s.list}>
+        <ul className={`${s.list} ${s.scroll}`}>
           {rows.map(({ employee: e, branch }) => (
             <li key={e._id}>
               <Avatar name={e.firstName} size="sm" />

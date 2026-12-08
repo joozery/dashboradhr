@@ -2,10 +2,10 @@ import { GrowIn } from "@/components/motion/GrowIn";
 import { Card } from "@/components/ui/Card";
 import s from "./BranchHeadcount.module.css";
 
-export function BranchHeadcount({ branches }: { branches: { id: string; name: string; count: number }[] }) {
+export function BranchHeadcount({ branches, total }: { branches: { id: string; name: string; count: number }[]; total?: number }) {
   const max = Math.max(1, ...branches.map((b) => b.count));
   return (
-    <Card title="พนักงานแยกตามสาขา">
+    <Card title="พนักงานแยกตามสาขา" description={total !== undefined ? `ทั้งหมด ${total} คน` : undefined}>
       <ul className={s.list}>
         {branches.map((b, i) => (
           <li key={b.id}>
