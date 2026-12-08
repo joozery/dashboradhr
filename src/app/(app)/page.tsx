@@ -7,6 +7,7 @@ import { RuleAlerts } from "@/components/overview/RuleAlerts";
 import { LeaveAlerts } from "@/components/overview/LeaveAlerts";
 import { MissingList } from "@/components/overview/MissingList";
 import { requireUser } from "@/lib/auth";
+import { canSeeSalary, MASK } from "@/lib/permissions";
 import { getWorkSettings } from "@/lib/work-settings";
 import { bangkokDate, baht } from "@/lib/format";
 import { getAttendance, getHeadcountByBranch, getLeaveAlerts, getOvertimeStats, getRuleAlerts } from "@/lib/queries";
@@ -21,6 +22,7 @@ export default async function OverviewPage() {
   const user = await requireUser();
   const today = bangkokDate();
   const [attendance, headcount, leaveAlerts, ruleAlerts, otStats, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getRuleAlerts(), getOvertimeStats(), getWorkSettings()]);
+  const showSalary = await canSeeSalary(user.role);
   const { summary, working } = attendance;
   const missing = attendance.items.filter((item) => item.status === "missing");
 
@@ -29,7 +31,7 @@ export default async function OverviewPage() {
     { icon: UserRoundCheck, tone: s.green, label: "มาตรงเวลา", value: summary.onTime, unit: "คน", hint: `จาก ${working} คนที่ต้องทำงาน` },
     { icon: Clock3, tone: s.orange, label: "มาสาย", value: summary.late, unit: "คน", hint: `เข้างานหลัง ${work.shiftStart}` },
     { icon: UserRoundX, tone: s.red, label: "ยังไม่ลงเวลา", value: summary.missing, unit: "คน", hint: "ต้องติดตามวันนี้" },
-    { icon: Wallet, tone: s.blue, label: "ฐานเงินเดือนรวม", value: `฿${baht(headcount.payroll)}`, unit: "", hint: "ต่อเดือน" },
+    { icon: Wallet, tone: s.blue, label: "ฐานเงินเดือนรวม", value: showSalary ? `฿${baht(headcount.payroll)}` : MASK, unit: "", hint: "ต่อเดือน" },
   ];
 
   return (

@@ -8,7 +8,7 @@ import type { BranchDoc, EmployeeDoc } from "@/lib/db";
 import { baht, tenure, photoSrc } from "@/lib/format";
 import s from "./EmployeeTable.module.css";
 
-export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[]; branches: BranchDoc[] }) {
+export function EmployeeTable({ employees, branches, showSalary = true }: { employees: EmployeeDoc[]; branches: BranchDoc[]; showSalary?: boolean }) {
   if (employees.length === 0) return <EmptyState title="ไม่พบพนักงาน" description="ลองเปลี่ยนคำค้นหาหรือตัวกรอง" />;
   return (
     <Table>
@@ -35,7 +35,7 @@ export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[
                 <span className={s.code}>เริ่ม {e.startDate}</span>
               </div>
             </td>
-            <td className="num" data-label="เงินเดือน">฿{baht(e.salary + e.positionAllowance)}</td>
+            <td className="num" data-label="เงินเดือน">{showSalary ? `฿${baht(e.salary + e.positionAllowance)}` : "••••••"}</td>
             <td data-label="สถานะ">{e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}</td>
             <td className={s.go} data-stack="hide"><Link href={`/employees/${e._id}`} aria-label={`ดูรายละเอียด ${e.firstName}`}><ChevronRight size={18} /></Link></td>
           </tr>

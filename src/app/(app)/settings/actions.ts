@@ -206,3 +206,14 @@ export async function saveWorkSettings(prev: FormState, formData: FormData): Pro
   revalidatePath("/", "layout");
   return ok();
 }
+
+/** Executive only: whether HR may see employees' pay figures. */
+export async function saveSalaryVisibility(prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser(["executive"]);
+  const hrSeesSalary = formData.get("hrSeesSalary") === "on";
+  const { settings } = await collections();
+  await settings.updateOne({ _id: "permissions" }, { $set: { hrSeesSalary } }, { upsert: true });
+  await audit("settings.permissions", undefined, hrSeesSalary ? "HR เห็นเงินเดือน" : "ซ่อนเงินเดือนจาก HR");
+  revalidatePath("/", "layout");
+  return ok();
+}

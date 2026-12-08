@@ -20,7 +20,7 @@ export type EmployeeFormValues = {
 };
 
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
-export function EmployeeForm({ branches, values, successHref, cancelHref }: { branches: { id: string; name: string }[]; values?: EmployeeFormValues; successHref: string; cancelHref: string }) {
+export function EmployeeForm({ branches, values, successHref, cancelHref, hidePay = false }: { branches: { id: string; name: string }[]; values?: EmployeeFormValues; successHref: string; cancelHref: string; hidePay?: boolean }) {
   const router = useRouter();
   const { state, pending, formProps } = useServerForm(values ? updateEmployee : createEmployee, initial, () => router.push(successHref));
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -74,8 +74,8 @@ export function EmployeeForm({ branches, values, successHref, cancelHref }: { br
 
       <fieldset className={s.group}>
         <legend>เงินเดือนและบัญชีธนาคาร</legend>
-        <Field label="เงินเดือน (บาท)"><Input type="number" name="salary" min={0} defaultValue={v?.salary} required /></Field>
-        <Field label="ค่าตำแหน่ง (บาท)"><Input type="number" name="positionAllowance" min={0} defaultValue={v?.positionAllowance ?? 0} /></Field>
+        {!hidePay && <Field label="เงินเดือน (บาท)"><Input type="number" name="salary" min={0} defaultValue={v?.salary} required /></Field>}
+        {!hidePay && <Field label="ค่าตำแหน่ง (บาท)"><Input type="number" name="positionAllowance" min={0} defaultValue={v?.positionAllowance ?? 0} /></Field>}
         <Field label="ธนาคาร"><Select name="bankName" defaultValue={v?.bankName ?? ""}><option value="">ไม่ระบุ</option>{BANK_LIST.map((b) => <option key={b.name} value={b.name} data-logo={bankBrand(b.name)?.src} data-color={bankBrand(b.name)?.color}>{b.name}</option>)}</Select></Field>
         <Field label="เลขบัญชี"><Input name="bankAccount" defaultValue={v?.bankAccount} inputMode="numeric" maxLength={20} autoComplete="off" /></Field>
       </fieldset>

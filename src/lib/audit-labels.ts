@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = {
   "app.punchfix": "[แอป] ขอแก้ไขเวลาลงเวลา",
   "app.task": "[แอป] อัปเดตงาน",
   "app.report": "[แอป] ส่งรายงานประจำวัน",
+  "settings.permissions": "ตั้งสิทธิ์การมองเห็นเงินเดือน",
   "app.photo": "[แอป] เปลี่ยนรูปโปรไฟล์",
   "app.pdpa": "[แอป] ยินยอม PDPA",
   "scanner.punch": "เครื่องสแกนบันทึกเวลา",

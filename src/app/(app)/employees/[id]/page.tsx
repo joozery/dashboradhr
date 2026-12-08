@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
 import { EmployeeDocuments } from "@/components/employees/EmployeeDocuments";
 import { EmployeeRecords } from "@/components/employees/EmployeeRecords";
+import { canSeeSalary, MASK } from "@/lib/permissions";
 import { AiReportCard } from "@/components/ai/AiReportCard";
 import { getActiveAi } from "@/lib/integrations";
 import { PdpaCard } from "@/components/employees/PdpaCard";
@@ -33,6 +34,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const { employee: e, branch, history, hasPassword } = profile;
   const [usage, quota] = await Promise.all([getLeaveUsage(e._id), getLeaveQuota()]);
   const isHr = canManage(user.role);
+  const showSalary = await canSeeSalary(user.role);
   const aiMonth = bangkokDate().slice(0, 7);
   const [aiCfg, aiSaved] = isHr ? await Promise.all([getActiveAi(), (await collections()).aiReports.findOne({ _id: `perf:${e._id}:${aiMonth}` })]) : [undefined, null];
   const records = isHr ? await (await collections()).employeeRecords.find({ employee: e._id }).sort({ date: -1, createdAt: -1 }).limit(50).toArray() : [];
@@ -88,9 +90,9 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         </Card>
         <Card title="เงินเดือนและบัญชี">
           <DescriptionList items={[
-            { label: "เงินเดือน", value: `฿${baht(e.salary)}` },
-            { label: "ค่าตำแหน่ง", value: `฿${baht(e.positionAllowance)}` },
-            { label: "รวมต่อเดือน", value: <strong>฿{baht(e.salary + e.positionAllowance)}</strong> },
+            { label: "เงินเดือน", value: showSalary ? `฿${baht(e.salary)}` : MASK },
+            { label: "ค่าตำแหน่ง", value: showSalary ? `฿${baht(e.positionAllowance)}` : MASK },
+            { label: "รวมต่อเดือน", value: <strong>{showSalary ? `฿${baht(e.salary + e.positionAllowance)}` : MASK}</strong> },
             { label: "บัญชีรับเงินเดือน", value: bank },
           ]} />
         </Card>

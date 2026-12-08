@@ -5,6 +5,8 @@ import { IntegrationsPanel, type IntegrationsView } from "@/components/settings/
 import { headers } from "next/headers";
 import { aiUsageThisMonth } from "@/lib/ai";
 import { AI_PROVIDERS, getIntegrations, type AiProvider } from "@/lib/integrations";
+import { PermissionsForm } from "@/components/settings/PermissionsForm";
+import { hrSeesSalary } from "@/lib/permissions";
 import { WorkSettingsForm } from "@/components/settings/WorkSettingsForm";
 import { LeaveQuotaForm } from "@/components/settings/LeaveQuotaForm";
 import { ProfileCard } from "@/components/settings/ProfileCard";
@@ -32,6 +34,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
   const quota = tab === "leave" ? await getLeaveQuota() : undefined;
   const work = tab === "work" ? await getWorkSettings() : undefined;
+  const salaryVisible = tab === "work" && me.role === "executive" ? await hrSeesSalary() : undefined;
   let integrations: IntegrationsView | undefined;
   if (tab === "integrations") {
     const [doc, used, h] = await Promise.all([getIntegrations(), aiUsageThisMonth(), headers()]);
@@ -81,6 +84,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           {tab === "work" && work && (
             <Card title="เวลาทำงานและ OT" description="ใช้กับพนักงานทุกคนและทุกสาขา">
               <WorkSettingsForm work={work} canEdit={canEdit} />
+            </Card>
+          )}
+          {tab === "work" && salaryVisible !== undefined && (
+            <Card title="สิทธิ์การมองเห็นเงินเดือน" description="เฉพาะผู้บริหารตั้งค่าได้">
+              <PermissionsForm hrSeesSalary={salaryVisible} />
             </Card>
           )}
           {tab === "integrations" && integrations && (

@@ -10,6 +10,7 @@ import { collections, type EmployeeDoc } from "@/lib/db";
 import { isDuplicateKey } from "@/lib/mongo-errors";
 import { isTime } from "@/lib/work-settings";
 import { hashPassword } from "@/lib/password";
+import { canSeeSalary } from "@/lib/permissions";
 import { deleteFile, uploadFile } from "@/lib/storage";
 import { isValidThaiId } from "@/lib/thai-id";
 
@@ -100,6 +101,8 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
   const { idCard, bankName, bankAccount, shiftStart, shiftEnd, ...rest } = parsed.fields;
   const { employees } = await collections();
   const before = await employees.findOne({ _id: id }, { projection: { salary: 1, positionAllowance: 1, position: 1 } });
+  // Pay is untouched when the form has no pay fields, or when HR is not allowed to see/change it.
+  if (before && (!formData.has("salary") || !(await canSeeSalary(user.role)))) { rest.salary = before.salary; rest.positionAllowance = before.positionAllowance; }
   const result = await employees.updateOne({ _id: id }, {
     $set: { ...rest, ...(shiftStart ? { shiftStart, shiftEnd } : {}), ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
     $unset: { ...(shiftStart ? {} : { shiftStart: "", shiftEnd: "" }), ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },

@@ -10,6 +10,7 @@ import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { baht } from "@/lib/format";
 import { getEmployees } from "@/lib/queries";
+import { canSeeSalary, MASK } from "@/lib/permissions";
 import { Pagination } from "@/components/ui/Pagination";
 import { PAGE_SIZE, pageParam } from "@/lib/paging";
 
@@ -20,6 +21,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const sp = await searchParams;
   const filter = { q: one(sp.q), branchId: one(sp.branchId), status: one(sp.status) };
   const page = pageParam(sp.page);
+  const showSalary = await canSeeSalary(user.role);
   const { employees, branches, stats, total } = await getEmployees(filter, { page, size: PAGE_SIZE });
   const branchOptions = branches.map((b) => ({ id: b._id, name: b.name }));
 
@@ -34,10 +36,10 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         <StatCard icon={Users} label="พนักงานทั้งหมด" value={stats.total} />
         <StatCard icon={UserCheck} tone="success" label="ทำงานอยู่" value={stats.active} />
         <StatCard icon={UserMinus} label="ออกแล้ว" value={stats.inactive} />
-        <StatCard icon={Banknote} tone="brand" label="เงินเดือนเฉลี่ย" value={`฿${baht(stats.avgSalary)}`} hint="เฉพาะคนที่ทำงานอยู่" />
+        <StatCard icon={Banknote} tone="brand" label="เงินเดือนเฉลี่ย" value={showSalary ? `฿${baht(stats.avgSalary)}` : MASK} hint="เฉพาะคนที่ทำงานอยู่" />
       </StatGrid>
       <EmployeeFilters branches={branchOptions} values={filter} resultCount={total} />
-      <EmployeeTable employees={employees} branches={branches} />
+      <EmployeeTable employees={employees} branches={branches} showSalary={showSalary} />
       <Pagination basePath="/employees" params={{ q: filter.q, branchId: filter.branchId, status: filter.status }} page={page} total={total} size={PAGE_SIZE} />
     </>
   );
