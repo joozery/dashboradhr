@@ -1,3 +1,4 @@
+import type { Paging } from "./paging";
 import "server-only";
 import { type TaskStatus, type LeaveStatus, type LeaveType, type RequestKind } from "./config";
 import { collections, EMPLOYEE_SAFE, type TaskDoc, type DailyReportDoc, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
@@ -60,7 +61,7 @@ export async function getAttendance(date: string) {
   return { items, summary, working: summary.onTime + summary.late + summary.missing, branches: branchList };
 }
 
-export async function getEmployees(filter: { q?: string; branchId?: string; status?: string }) {
+export async function getEmployees(filter: { q?: string; branchId?: string; status?: string }, paging?: Paging) {
   const { employees, branches } = await collections();
   const query: Record<string, unknown> = {};
   if (filter.branchId) query.branchId = filter.branchId;
@@ -71,7 +72,7 @@ export async function getEmployees(filter: { q?: string; branchId?: string; stat
     query.$or = [{ code: rx }, { firstName: rx }, { lastName: rx }, { nickname: rx }];
   }
   const [list, branchList, everyone] = await Promise.all([
-    employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
+    (paging ? employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).skip((paging.page - 1) * paging.size).limit(paging.size) : employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 })).toArray(),
     branches.find().sort({ _id: 1 }).toArray(),
     employees.find({}, { projection: { active: 1, salary: 1, positionAllowance: 1 } }).toArray(),
   ]);
@@ -82,7 +83,7 @@ export async function getEmployees(filter: { q?: string; branchId?: string; stat
     inactive: everyone.length - active.length,
     avgSalary: active.length ? Math.round(active.reduce((sum, e) => sum + e.salary + e.positionAllowance, 0) / active.length) : 0,
   };
-  return { employees: list, branches: branchList, stats };
+  return { employees: list, branches: branchList, stats, total: await employees.countDocuments(query) };
 }
 
 export async function getHeadcountByBranch() {
@@ -121,7 +122,7 @@ export async function getEmployeeProfile(id: string, days = 14) {
 
 export type LeaveRow = { leave: LeaveDoc; employee?: EmployeeDoc };
 
-export async function getLeaves(filter: { status?: LeaveStatus; type?: LeaveType; q?: string }) {
+export async function getLeaves(filter: { status?: LeaveStatus; type?: LeaveType; q?: string }, paging?: Paging) {
   const { leaves, employees } = await collections();
   const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
@@ -133,11 +134,12 @@ export async function getLeaves(filter: { status?: LeaveStatus; type?: LeaveType
     const ids = emps.filter((e) => [e.code, e.firstName, e.lastName, e.nickname].some((v) => v.toLowerCase().includes(needle))).map((e) => e._id);
     query.employee = { $in: ids };
   }
-  const rows = await leaves.find(query).sort({ createdAt: -1 }).limit(200).toArray();
-  const all = await leaves.find({}, { projection: { status: 1 } }).toArray();
-  const counts = { all: all.length, pending: 0, approved: 0, rejected: 0 };
-  for (const l of all) counts[l.status]++;
-  return { rows: rows.map((leave): LeaveRow => ({ leave, employee: byId.get(leave.employee) })), counts };
+  const cursor = leaves.find(query).sort({ createdAt: -1, _id: -1 });
+  if (paging) cursor.skip((paging.page - 1) * paging.size).limit(paging.size);
+  const [rows, total, grouped] = await Promise.all([cursor.toArray(), leaves.countDocuments(query), leaves.aggregate<{ _id: LeaveStatus; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray()]);
+  const counts = { all: 0, pending: 0, approved: 0, rejected: 0 };
+  for (const g of grouped) { counts[g._id] = g.n; counts.all += g.n; }
+  return { rows: rows.map((leave): LeaveRow => ({ leave, employee: byId.get(leave.employee) })), counts, total };
 }
 
 export async function getLeaveStats() {
@@ -174,7 +176,7 @@ export async function getLeaveUsage(employee: string, { year = bangkokDate().sli
 
 export type RequestRow = { request: RequestDoc; employee?: EmployeeDoc };
 
-export async function getRequests(filter: { status?: LeaveStatus; kind?: RequestKind; q?: string }) {
+export async function getRequests(filter: { status?: LeaveStatus; kind?: RequestKind; q?: string }, paging?: Paging) {
   const { requests, employees } = await collections();
   const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
@@ -185,25 +187,25 @@ export async function getRequests(filter: { status?: LeaveStatus; kind?: Request
     const needle = filter.q.toLowerCase();
     query.employee = { $in: emps.filter((e) => [e.code, e.firstName, e.lastName, e.nickname].some((v) => v.toLowerCase().includes(needle))).map((e) => e._id) };
   }
-  const [rows, all] = await Promise.all([
-    requests.find(query).sort({ createdAt: -1 }).limit(200).toArray(),
-    requests.find({}, { projection: { status: 1 } }).toArray(),
-  ]);
-  const counts = { all: all.length, pending: 0, approved: 0, rejected: 0 };
-  for (const r of all) counts[r.status]++;
-  return { rows: rows.map((request): RequestRow => ({ request, employee: byId.get(request.employee) })), counts };
+  const cursor = requests.find(query).sort({ createdAt: -1, _id: -1 });
+  if (paging) cursor.skip((paging.page - 1) * paging.size).limit(paging.size);
+  const [rows, total, grouped] = await Promise.all([cursor.toArray(), requests.countDocuments(query), requests.aggregate<{ _id: LeaveStatus; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray()]);
+  const counts = { all: 0, pending: 0, approved: 0, rejected: 0 };
+  for (const g of grouped) { counts[g._id] = g.n; counts.all += g.n; }
+  return { rows: rows.map((request): RequestRow => ({ request, employee: byId.get(request.employee) })), counts, total };
 }
 
 export async function getRequestStats() {
   const { requests } = await collections();
   const month = bangkokDate().slice(0, 7);
-  const all = await requests.find({}, { projection: { kind: 1, status: 1, amount: 1, createdAt: 1, decidedAt: 1 } }).toArray();
-  const pending = all.filter((r) => r.status === "pending");
+  // Only pending requests plus this month's approved advances are needed, so don't load the whole history.
+  const relevant = await requests.find({ $or: [{ status: "pending" }, { kind: "advance", status: "approved", $or: [{ decidedAt: { $regex: `^${month}` } }, { decidedAt: { $exists: false }, createdAt: { $regex: `^${month}` } }] }] }, { projection: { kind: 1, status: 1, amount: 1, createdAt: 1, decidedAt: 1 } }).toArray();
+  const pending = relevant.filter((r) => r.status === "pending");
   return {
     pending: pending.length,
     pendingDocs: pending.filter((r) => r.kind !== "advance").length,
     pendingAdvanceTotal: pending.filter((r) => r.kind === "advance").reduce((s, r) => s + (r.amount ?? 0), 0),
-    approvedAdvanceThisMonth: all.filter((r) => r.kind === "advance" && r.status === "approved" && (r.decidedAt ?? r.createdAt).startsWith(month)).reduce((s, r) => s + (r.amount ?? 0), 0),
+    approvedAdvanceThisMonth: relevant.filter((r) => r.kind === "advance" && r.status === "approved" && (r.decidedAt ?? r.createdAt).startsWith(month)).reduce((s, r) => s + (r.amount ?? 0), 0),
   };
 }
 
@@ -388,18 +390,26 @@ export async function getMonthlyAttendanceReport(ym: string): Promise<Attendance
 
 export type TaskRow = { task: TaskDoc; employee?: EmployeeDoc; overdue: boolean };
 
-export async function getTasks(filter: { status?: TaskStatus; employee?: string }) {
+export async function getTasks(filter: { status?: TaskStatus; employee?: string }, paging?: Paging) {
   const { tasks, employees } = await collections();
   const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
   const today = bangkokDate();
-  const all = await tasks.find({}).sort({ createdAt: -1 }).limit(500).toArray();
-  const counts = { all: all.length, todo: 0, doing: 0, submitted: 0, done: 0, overdue: 0 };
-  for (const t of all) { counts[t.status]++; if (t.status !== "done" && t.dueDate < today) counts.overdue++; }
-  const rows = all
-    .filter((t) => (!filter.status || t.status === filter.status) && (!filter.employee || t.employee === filter.employee))
-    .map((task): TaskRow => ({ task, employee: byId.get(task.employee), overdue: task.status !== "done" && task.dueDate < today }));
-  return { rows, counts, employees: emps.filter((e) => e.active) };
+  const query: Record<string, unknown> = {};
+  if (filter.status) query.status = filter.status;
+  if (filter.employee) query.employee = filter.employee;
+  const cursor = tasks.find(query).sort({ createdAt: -1, _id: -1 });
+  if (paging) cursor.skip((paging.page - 1) * paging.size).limit(paging.size);
+  const [page, total, grouped, overdue] = await Promise.all([
+    cursor.toArray(),
+    tasks.countDocuments(query),
+    tasks.aggregate<{ _id: TaskStatus; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray(),
+    tasks.countDocuments({ status: { $ne: "done" }, dueDate: { $lt: today } }),
+  ]);
+  const counts = { all: 0, todo: 0, doing: 0, submitted: 0, done: 0, overdue };
+  for (const g of grouped) { counts[g._id] = g.n; counts.all += g.n; }
+  const rows = page.map((task): TaskRow => ({ task, employee: byId.get(task.employee), overdue: task.status !== "done" && task.dueDate < today }));
+  return { rows, counts, total, employees: emps.filter((e) => e.active) };
 }
 
 export async function getPendingTaskCount() {

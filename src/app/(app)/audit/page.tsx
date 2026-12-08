@@ -8,6 +8,10 @@ import type { AuditDoc } from "@/lib/audit";
 import { AUDIT_ACTIONS, type AuditAction } from "@/lib/audit-labels";
 import { mongo } from "@/lib/db";
 import { TIME_ZONE } from "@/lib/config";
+import { Pagination } from "@/components/ui/Pagination";
+import { pageParam } from "@/lib/paging";
+
+const AUDIT_PAGE = 50;
 import s from "@/components/leave/LeaveTable.module.css";
 
 export const metadata = { title: "ประวัติการใช้งาน | HR Dashboard" };
@@ -26,12 +30,14 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   if (user) filter.userId = user;
 
   const db = await mongo();
-  const rows = await db.collection<AuditDoc>("auditLogs").find(filter).sort({ at: -1 }).limit(300).toArray();
+  const page = pageParam(sp.page);
+  const col = db.collection<AuditDoc>("auditLogs");
+  const [rows, total] = await Promise.all([col.find(filter).sort({ at: -1, _id: -1 }).skip((page - 1) * AUDIT_PAGE).limit(AUDIT_PAGE).toArray(), col.countDocuments(filter)]);
 
   return (
     <>
-      <PageHeader title="ประวัติการใช้งาน" description="บันทึกว่าใครทำอะไรเมื่อไร แสดง 300 รายการล่าสุด (เห็นได้เฉพาะผู้บริหาร)" />
-      <AuditFilters values={{ action, user }} resultCount={rows.length} />
+      <PageHeader title="ประวัติการใช้งาน" description="บันทึกว่าใครทำอะไรเมื่อไร เรียงจากล่าสุด (เห็นได้เฉพาะผู้บริหาร)" />
+      <AuditFilters values={{ action, user }} resultCount={total} />
       {rows.length === 0 ? (
         <EmptyState title="ไม่พบรายการ" description="ลองเปลี่ยนตัวกรอง" />
       ) : (
@@ -49,6 +55,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
           </tbody>
         </Table>
       )}
+      <Pagination basePath="/audit" params={{ action, user }} page={page} total={total} size={AUDIT_PAGE} />
     </>
   );
 }

@@ -11,6 +11,8 @@ import { requireUser } from "@/lib/auth";
 import { isRequestKind, type LeaveStatus, canManage } from "@/lib/config";
 import { baht } from "@/lib/format";
 import { getRequests, getRequestStats } from "@/lib/queries";
+import { Pagination } from "@/components/ui/Pagination";
+import { PAGE_SIZE, pageParam } from "@/lib/paging";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const isStatus = (v: unknown): v is LeaveStatus => v === "pending" || v === "approved" || v === "rejected";
@@ -24,7 +26,8 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   const filter = { status: isStatus(status) ? status : undefined, kind: isRequestKind(kind) ? kind : undefined, q };
 
   const isHr = canManage(user.role);
-  const [{ rows, counts }, stats] = await Promise.all([getRequests(filter), getRequestStats()]);
+  const page = pageParam(sp.page);
+  const [{ rows, counts, total }, stats] = await Promise.all([getRequests(filter, { page, size: PAGE_SIZE }), getRequestStats()]);
 
   return (
     <>
@@ -40,8 +43,9 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
         <StatCard icon={FileText} label="เอกสารรออนุมัติ" value={stats.pendingDocs} hint="สลิปและหนังสือรับรอง" />
       </StatGrid>
       <StatusTabs basePath="/requests" active={filter.status ?? "all"} counts={counts} keep={{ q, kind: filter.kind }} />
-      <RequestFilters values={{ q, kind: filter.kind, status: filter.status }} resultCount={rows.length} />
+      <RequestFilters values={{ q, kind: filter.kind, status: filter.status }} resultCount={total} />
       <RequestTable rows={rows} canDecide={isHr} />
+      <Pagination basePath="/requests" params={{ q, kind: filter.kind, status: filter.status }} page={page} total={total} size={PAGE_SIZE} />
     </>
   );
 }

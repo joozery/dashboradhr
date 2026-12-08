@@ -11,6 +11,8 @@ import { requireUser } from "@/lib/auth";
 import { canManage, TASK_STATUS, type TaskStatus } from "@/lib/config";
 import { bangkokDate, thaiDate } from "@/lib/format";
 import { getRecentReports, getTasks } from "@/lib/queries";
+import { Pagination } from "@/components/ui/Pagination";
+import { PAGE_SIZE, pageParam } from "@/lib/paging";
 import s from "@/components/tasks/Tasks.module.css";
 
 export const metadata = { title: "งาน | HR Dashboard" };
@@ -21,7 +23,8 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const canEdit = canManage(user.role);
   const sp = await searchParams;
   const status = isStatus(sp.status) ? sp.status : undefined;
-  const [{ rows, counts, employees }, reports] = await Promise.all([getTasks({ status }), getRecentReports()]);
+  const page = pageParam(sp.page);
+  const [{ rows, counts, employees, total }, reports] = await Promise.all([getTasks({ status }, { page, size: PAGE_SIZE }), getRecentReports()]);
   const open = counts.todo + counts.doing;
 
   return (
@@ -36,6 +39,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div style={{ height: 20 }} />
       <Tabs label="สถานะงาน" active={status ?? "all"} items={[{ key: "all", label: "ทั้งหมด", count: counts.all, href: "/tasks" }, ...(Object.entries(TASK_STATUS) as [TaskStatus, string][]).map(([k, label]) => ({ key: k, label, count: counts[k], href: `/tasks?status=${k}` }))]} />
       <TaskTable rows={rows} canEdit={canEdit} />
+      <Pagination basePath="/tasks" params={{ status }} page={page} total={total} size={PAGE_SIZE} />
 
       <h2 className={s.section}>รายงานประจำวันล่าสุด</h2>
       {reports.length === 0 ? <p className="muted">ยังไม่มีรายงานจากพนักงาน</p> : (

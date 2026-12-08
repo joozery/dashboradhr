@@ -10,6 +10,8 @@ import { StatGrid } from "@/components/ui/StatGrid";
 import { requireUser } from "@/lib/auth";
 import { baht } from "@/lib/format";
 import { getEmployees } from "@/lib/queries";
+import { Pagination } from "@/components/ui/Pagination";
+import { PAGE_SIZE, pageParam } from "@/lib/paging";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
@@ -17,7 +19,8 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const user = await requireUser();
   const sp = await searchParams;
   const filter = { q: one(sp.q), branchId: one(sp.branchId), status: one(sp.status) };
-  const { employees, branches, stats } = await getEmployees(filter);
+  const page = pageParam(sp.page);
+  const { employees, branches, stats, total } = await getEmployees(filter, { page, size: PAGE_SIZE });
   const branchOptions = branches.map((b) => ({ id: b._id, name: b.name }));
 
   return (
@@ -33,8 +36,9 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         <StatCard icon={UserMinus} label="ออกแล้ว" value={stats.inactive} />
         <StatCard icon={Banknote} tone="brand" label="เงินเดือนเฉลี่ย" value={`฿${baht(stats.avgSalary)}`} hint="เฉพาะคนที่ทำงานอยู่" />
       </StatGrid>
-      <EmployeeFilters branches={branchOptions} values={filter} resultCount={employees.length} />
+      <EmployeeFilters branches={branchOptions} values={filter} resultCount={total} />
       <EmployeeTable employees={employees} branches={branches} />
+      <Pagination basePath="/employees" params={{ q: filter.q, branchId: filter.branchId, status: filter.status }} page={page} total={total} size={PAGE_SIZE} />
     </>
   );
 }

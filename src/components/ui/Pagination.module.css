@@ -1,0 +1,8 @@
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.pages { display: flex; align-items: center; gap: 4px; }
+.pages a, .pages span.gap, .pages span.off { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; border-radius: 8px; font-weight: 600; text-decoration: none; color: var(--text); }
+.pages a { border: 1px solid var(--border); background: #fff; }
+.pages a:hover { border-color: var(--border-strong); background: #f8f9fb; }
+.pages a.current { border-color: var(--ink); background: var(--ink); color: #fff; }
+.pages span.off { border: 1px solid var(--border); color: var(--subtle); background: #f8f9fb; }
+.pages span.gap { min-width: 20px; padding: 0; color: var(--subtle); }
