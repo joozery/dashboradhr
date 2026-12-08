@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = {
   "holiday.delete": "ลบวันหยุดบริษัท",
   "settings.leaveQuota": "แก้สิทธิ์วันลา",
   "settings.work": "แก้เวลาทำงาน/OT",
+  "settings.documents": "แก้หัวกระดาษ/ลายเซ็น/ข้อความเอกสาร",
   "employee.create": "เพิ่มพนักงาน",
   "employee.update": "แก้ข้อมูลพนักงาน",
   "employee.password": "รีเซ็ตรหัสผ่านพนักงาน",

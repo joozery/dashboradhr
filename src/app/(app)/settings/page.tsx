@@ -7,6 +7,8 @@ import { aiUsageThisMonth } from "@/lib/ai";
 import { AI_PROVIDERS, getIntegrations, type AiProvider } from "@/lib/integrations";
 import { PermissionsForm } from "@/components/settings/PermissionsForm";
 import { hrSeesSalary } from "@/lib/permissions";
+import { DocumentSettingsForm } from "@/components/settings/DocumentSettingsForm";
+import { getDocSettings } from "@/lib/doc-settings-db";
 import { WorkSettingsForm } from "@/components/settings/WorkSettingsForm";
 import { LeaveQuotaForm } from "@/components/settings/LeaveQuotaForm";
 import { ProfileCard } from "@/components/settings/ProfileCard";
@@ -24,7 +26,7 @@ import { getWorkSettings } from "@/lib/work-settings";
 import s from "./settings.module.css";
 
 export const metadata = { title: "ตั้งค่า | HR Dashboard" };
-const TABS: SettingsTab[] = ["account", "users", "branches", "leave", "work", "integrations"];
+const TABS: SettingsTab[] = ["account", "users", "branches", "leave", "work", "documents", "integrations"];
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const me = await requireUser();
@@ -33,6 +35,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const canEdit = canManage(me.role);
 
   const quota = tab === "leave" ? await getLeaveQuota() : undefined;
+  const docs = tab === "documents" ? await getDocSettings() : undefined;
   const work = tab === "work" ? await getWorkSettings() : undefined;
   const salaryVisible = tab === "work" && me.role === "executive" ? await hrSeesSalary() : undefined;
   let integrations: IntegrationsView | undefined;
@@ -89,6 +92,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           {tab === "work" && salaryVisible !== undefined && (
             <Card title="สิทธิ์การมองเห็นเงินเดือน" description="เฉพาะผู้บริหารตั้งค่าได้">
               <PermissionsForm hrSeesSalary={salaryVisible} />
+            </Card>
+          )}
+          {tab === "documents" && docs && (
+            <Card title="เอกสาร / หัวกระดาษ" description="หัวกระดาษ ลายเซ็น และข้อความของหนังสือรับรองและสลิปที่พนักงานเปิดในแอป">
+              <DocumentSettingsForm key={JSON.stringify(docs)} docs={docs} canEdit={canEdit} />
             </Card>
           )}
           {tab === "integrations" && integrations && (
