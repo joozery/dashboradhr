@@ -91,6 +91,9 @@ export type RequestDoc = {
   purpose?: string; // certificate
   otDate?: string; // ot, YYYY-MM-DD (the reason is in `note`)
   otHours?: number; // ot, 0.5-12
+  fixDate?: string; // punch correction: day, and the corrected Bangkok times HH:mm (reason in `note`)
+  fixIn?: string;
+  fixOut?: string;
 };
 
 /** Manual per-employee, per-month inputs. _id = `${YYYY-MM}|${employeeId}`. */

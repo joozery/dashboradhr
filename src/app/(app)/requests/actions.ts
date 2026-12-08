@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
 import { bangkokDate, isDate, isMonth } from "@/lib/format";
-import { advanceHeadroom, getWorkSettings } from "@/lib/work-settings";
+import { advanceHeadroom, getWorkSettings, isTime } from "@/lib/work-settings";
 
 const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
 
@@ -15,12 +15,19 @@ const refresh = () => revalidatePath("/", "layout"); // sidebar badge + page
 export async function decideRequest(id: string, decision: "approved" | "rejected", note: string): Promise<string> {
   const user = await requireUser(MANAGERS);
   if (decision !== "approved" && decision !== "rejected") return "คำสั่งไม่ถูกต้อง";
-  const { requests } = await collections();
+  const { requests, punches } = await collections();
+  const found = await requests.findOne({ _id: id, status: "pending" });
+  if (!found) return "คำขอนี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
   const result = await requests.updateOne(
     { _id: id, status: "pending" },
     { $set: { status: decision, decidedBy: user.id, decidedAt: new Date().toISOString(), decisionNote: note.trim().slice(0, 300) } },
   );
   if (result.matchedCount === 0) return "คำขอนี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
+  if (decision === "approved" && found.kind === "punch" && found.fixDate && found.fixIn) {
+    // Applying the correction: set the day's check-in (and check-out) in Bangkok time.
+    const at = (t: string) => new Date(`${found.fixDate}T${t}:00+07:00`).toISOString();
+    await punches.updateOne({ employee: found.employee, date: found.fixDate }, { $set: { checkIn: at(found.fixIn), checkOut: found.fixOut ? at(found.fixOut) : null } }, { upsert: true });
+  }
   await audit("request.decide", id, `${decision}${note.trim() ? " · " + note.trim().slice(0, 100) : ""}`);
   refresh();
   return "";
@@ -58,6 +65,12 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
     const room = await advanceHeadroom(employee, (await getWorkSettings()).advanceLimitPct, bangkokDate().slice(0, 7));
     if (amount > room) return fail(`เกินวงเงินเบิกล่วงหน้าของเดือนนี้ (เหลือ ${room.toLocaleString("th-TH")} บาท)`);
     doc.amount = Math.round(amount);
+    doc.note = text("note").slice(0, 300);
+  } else if (kind === "punch") {
+    const fixDate = text("fixDate"), fixIn = text("fixIn"), fixOut = text("fixOut");
+    if (!isDate(fixDate) || fixDate > bangkokDate()) return fail("กรุณาเลือกวันที่ที่ต้องการแก้ไข (ไม่เกินวันนี้)");
+    if (!isTime(fixIn) || (fixOut && (!isTime(fixOut) || fixOut <= fixIn))) return fail("เวลาเข้า/ออกไม่ถูกต้อง (เวลาออกต้องหลังเวลาเข้า)");
+    doc.fixDate = fixDate; doc.fixIn = fixIn; if (fixOut) doc.fixOut = fixOut;
     doc.note = text("note").slice(0, 300);
   } else if (kind === "ot") {
     const otDate = text("otDate");

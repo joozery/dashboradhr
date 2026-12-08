@@ -35,6 +35,14 @@ export function RequestForm({ employees, successHref, cancelHref }: { employees:
           <Field label="เหตุผล"><Input name="note" maxLength={300} placeholder="เช่น ค่ารักษาพยาบาล" /></Field>
         </>
       )}
+      {kind === "punch" && (
+        <>
+          <Field label="วันที่ต้องการแก้ไข"><Input type="date" name="fixDate" required /></Field>
+          <Field label="เหตุผล"><Input name="note" maxLength={300} placeholder="เช่น ลืมสแกนเข้างาน" /></Field>
+          <Field label="เวลาเข้างานที่ถูกต้อง"><Input type="time" name="fixIn" required /></Field>
+          <Field label="เวลาออกงานที่ถูกต้อง (ถ้ามี)"><Input type="time" name="fixOut" /></Field>
+        </>
+      )}
       {kind === "ot" && (
         <>
           <Field label="วันที่ทำ OT"><Input type="date" name="otDate" required /></Field>

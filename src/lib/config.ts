@@ -17,7 +17,7 @@ export const isLeaveType = (v: unknown): v is LeaveType => typeof v === "string"
 export type LeaveStatus = "pending" | "approved" | "rejected";
 export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = { pending: "รออนุมัติ", approved: "อนุมัติแล้ว", rejected: "ไม่อนุมัติ" };
 
-export const REQUEST_KINDS = { advance: "เบิกเงินล่วงหน้า", slip: "สลิปเงินเดือนย้อนหลัง", certificate: "หนังสือรับรอง", ot: "ขอทำงานล่วงเวลา (OT)" } as const;
+export const REQUEST_KINDS = { advance: "เบิกเงินล่วงหน้า", slip: "สลิปเงินเดือนย้อนหลัง", certificate: "หนังสือรับรอง", ot: "ขอทำงานล่วงเวลา (OT)", punch: "ขอแก้ไขเวลาลงเวลา" } as const;
 export type RequestKind = keyof typeof REQUEST_KINDS;
 export const isRequestKind = (v: unknown): v is RequestKind => typeof v === "string" && v in REQUEST_KINDS;
 export const CERT_KINDS = { work: "หนังสือรับรองการทำงาน", salary: "หนังสือรับรองเงินเดือน" } as const;
