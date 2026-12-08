@@ -353,7 +353,7 @@ export async function getLeaveAlerts(): Promise<LeaveAlert[]> {
   return alerts.sort((a, b) => Number(b.out) - Number(a.out) || a.remaining - b.remaining);
 }
 
-export type AttendanceReportRow = { employee: EmployeeDoc; branch?: BranchDoc; worked: number; onTime: number; late: number; lateMinutes: number; absent: number; leave: number; workedMinutes: number };
+export type AttendanceReportRow = { employee: EmployeeDoc; branch?: BranchDoc; worked: number; onTime: number; late: number; lateMinutes: number; absent: number; leave: number; workedMinutes: number; overtimeMinutes: number };
 
 /** Per-employee attendance totals for a month (days up to today only), using the same status rules as the daily view. */
 export async function getMonthlyAttendanceReport(ym: string): Promise<AttendanceReportRow[]> {
@@ -372,13 +372,14 @@ export async function getMonthlyAttendanceReport(ym: string): Promise<Attendance
   ]);
   const punchOf = new Map(punchRows.map((p) => [`${p.employee}|${p.date}`, p]));
   return staff.map((employee) => {
-    const row: AttendanceReportRow = { employee, branch: branchList.find((b) => b._id === employee.branchId), worked: 0, onTime: 0, late: 0, lateMinutes: 0, absent: 0, leave: 0, workedMinutes: 0 };
+    const row: AttendanceReportRow = { employee, branch: branchList.find((b) => b._id === employee.branchId), worked: 0, onTime: 0, late: 0, lateMinutes: 0, absent: 0, leave: 0, workedMinutes: 0, overtimeMinutes: 0 };
     for (let d = employee.startDate > first ? employee.startDate : first; d <= end; d = addDays(d, 1)) {
       const p = punchOf.get(`${employee._id}|${d}`);
       const onLeave = leaveRows.some((l) => l.employee === employee._id && l.startDate <= d && l.endDate >= d);
       const st = statusFor(employee.dayOff, d, p?.checkIn, onLeave, holidaySet.has(d), employee.shiftStart ?? work.shiftStart);
       if (st === "on-time") { row.onTime++; row.worked++; } else if (st === "late") { row.late++; row.worked++; row.lateMinutes += Math.max(0, minutesOf(bangkokTime(p!.checkIn)) - minutesOf(employee.shiftStart ?? work.shiftStart)); }
       else if (st === "leave") row.leave++; else if (st === "missing" && d < today) row.absent++;
+      if (p?.checkOut) row.overtimeMinutes += Math.max(0, minutesOf(bangkokTime(p.checkOut)) - minutesOf(employee.shiftEnd ?? work.shiftEnd));
       if (p?.checkOut) row.workedMinutes += Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000));
     }
     return row;
@@ -413,4 +414,43 @@ export async function getRecentReports(limit = 30): Promise<ReportRow[]> {
   const emps = await employees.find({ _id: { $in: [...new Set(rows.map((r) => r.employee))] } }, { projection: EMPLOYEE_SAFE }).toArray();
   const byId = new Map(emps.map((e) => [e._id, e]));
   return rows.map((report) => ({ report, employee: byId.get(report.employee) }));
+}
+
+export type RuleAlert = { id: string; tone: "danger" | "warning"; title: string; detail: string; href: string };
+
+/** Alerts from the HR-configured rules (settings > work): repeated lateness/absence this month and requests waiting too long. */
+export async function getRuleAlerts(): Promise<RuleAlert[]> {
+  const work = await getWorkSettings();
+  const alerts: RuleAlert[] = [];
+  const month = bangkokDate().slice(0, 7);
+  if (work.lateAlert > 0 || work.absentAlert > 0) {
+    for (const r of await getMonthlyAttendanceReport(month)) {
+      const name = `${r.employee.prefix}${r.employee.firstName} ${r.employee.lastName}`;
+      if (work.lateAlert > 0 && r.late >= work.lateAlert) alerts.push({ id: `late-${r.employee._id}`, tone: "warning", title: name, detail: `มาสาย ${r.late} ครั้งในเดือนนี้ (รวม ${r.lateMinutes} นาที)`, href: `/employees/${r.employee._id}` });
+      if (work.absentAlert > 0 && r.absent >= work.absentAlert) alerts.push({ id: `absent-${r.employee._id}`, tone: "danger", title: name, detail: `ขาดงาน/ไม่พบการลงเวลา ${r.absent} วันในเดือนนี้`, href: `/employees/${r.employee._id}` });
+    }
+  }
+  if (work.staleDays > 0) {
+    const { leaves, requests } = await collections();
+    const cutoff = new Date(Date.now() - work.staleDays * 86400_000).toISOString();
+    const [l, q] = await Promise.all([leaves.countDocuments({ status: "pending", createdAt: { $lt: cutoff } }), requests.countDocuments({ status: "pending", createdAt: { $lt: cutoff } })]);
+    if (l > 0) alerts.push({ id: "stale-leave", tone: "warning", title: `ใบลาค้างอนุมัติ ${l} ใบ`, detail: `เกิน ${work.staleDays} วันแล้ว`, href: "/leave?status=pending" });
+    if (q > 0) alerts.push({ id: "stale-req", tone: "warning", title: `คำขอค้างอนุมัติ ${q} รายการ`, detail: `เกิน ${work.staleDays} วันแล้ว`, href: "/requests?status=pending" });
+  }
+  return alerts.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
+}
+
+/** This month's overtime picture: approved OT requests vs. hours people actually stayed past their shift end. */
+export async function getOvertimeStats() {
+  const month = bangkokDate().slice(0, 7);
+  const { requests } = await collections();
+  const [approved, pending, report] = await Promise.all([
+    requests.find({ kind: "ot", status: "approved", otDate: { $gte: `${month}-01`, $lte: `${month}-31` } }, { projection: { otHours: 1 } }).toArray(),
+    requests.countDocuments({ kind: "ot", status: "pending" }),
+    getMonthlyAttendanceReport(month),
+  ]);
+  const approvedHours = approved.reduce((s, r) => s + (r.otHours ?? 0), 0);
+  const stayedHours = Math.round((report.reduce((s, r) => s + r.overtimeMinutes, 0) / 60) * 10) / 10;
+  const top = report.filter((r) => r.overtimeMinutes > 0).sort((a, b) => b.overtimeMinutes - a.overtimeMinutes).slice(0, 3).map((r) => ({ name: `${r.employee.firstName} ${r.employee.lastName}`, hours: Math.round((r.overtimeMinutes / 60) * 10) / 10 }));
+  return { approvedHours, approvedCount: approved.length, pending, stayedHours, top };
 }

@@ -120,7 +120,7 @@ export async function closeMonth(month: string): Promise<string> {
 }
 
 export async function reopenMonth(month: string): Promise<string> {
-  await requireUser(MANAGERS);
+  await requireUser(["executive"]); // reopening a closed month undoes an approved payroll: executives only
   if (!isMonth(month)) return "เดือนไม่ถูกต้อง";
   const { runs } = await collections();
   await runs.deleteOne({ _id: month });

@@ -2,18 +2,20 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Clock3, Users, UserRoundCheck, Wallet } from "lucide-react";
 import { AttendanceToday } from "@/components/overview/AttendanceToday";
 import { BranchHeadcount } from "@/components/overview/BranchHeadcount";
+import { OvertimeCard } from "@/components/overview/OvertimeCard";
+import { RuleAlerts } from "@/components/overview/RuleAlerts";
 import { LeaveAlerts } from "@/components/overview/LeaveAlerts";
 import { MissingList } from "@/components/overview/MissingList";
 import { requireUser } from "@/lib/auth";
 import { getWorkSettings } from "@/lib/work-settings";
 import { bangkokDate, baht, thaiDate } from "@/lib/format";
-import { getAttendance, getHeadcountByBranch, getLeaveAlerts } from "@/lib/queries";
+import { getAttendance, getHeadcountByBranch, getLeaveAlerts, getOvertimeStats, getRuleAlerts } from "@/lib/queries";
 import s from "./overview.module.css";
 
 export default async function OverviewPage() {
   const user = await requireUser();
   const today = bangkokDate();
-  const [attendance, headcount, leaveAlerts, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getWorkSettings()]);
+  const [attendance, headcount, leaveAlerts, ruleAlerts, otStats, work] = await Promise.all([getAttendance(today), getHeadcountByBranch(), getLeaveAlerts(), getRuleAlerts(), getOvertimeStats(), getWorkSettings()]);
   const { summary, working } = attendance;
   const checkedIn = summary.onTime + summary.late;
   const attendanceRate = working > 0 ? Math.min(100, Math.round((checkedIn / working) * 100)) : 0;
@@ -81,6 +83,8 @@ export default async function OverviewPage() {
         </div>
         <div className={s.stack}>
           <MissingList rows={missing} />
+          <RuleAlerts alerts={ruleAlerts} />
+          <OvertimeCard stats={otStats} />
           <LeaveAlerts alerts={leaveAlerts} />
         </div>
       </div>

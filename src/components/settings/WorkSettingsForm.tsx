@@ -18,6 +18,9 @@ export function WorkSettingsForm({ work, canEdit }: { work: WorkSettings; canEdi
       <Field label="เวลาออกงาน"><Input type="time" name="shiftEnd" defaultValue={work.shiftEnd} disabled={!canEdit} required /></Field>
       <Field label="อัตราค่าล่วงเวลา OT (เท่าของค่าแรงรายชั่วโมง)" className={f.full}><Input type="number" name="otMultiplier" min={1} max={5} step={0.1} defaultValue={work.otMultiplier} disabled={!canEdit} required /></Field>
       <Field label="วงเงินเบิกล่วงหน้าต่อเดือน (% ของเงินเดือน)" className={f.full}><Input type="number" name="advanceLimitPct" min={0} max={100} step={1} defaultValue={work.advanceLimitPct} disabled={!canEdit} required /></Field>
+      <Field label="แจ้งเตือนมาสายสะสม (ครั้ง/เดือน, 0 = ปิด)"><Input type="number" name="lateAlert" min={0} max={31} step={1} defaultValue={work.lateAlert} disabled={!canEdit} required /></Field>
+      <Field label="แจ้งเตือนขาดงานสะสม (วัน/เดือน, 0 = ปิด)"><Input type="number" name="absentAlert" min={0} max={31} step={1} defaultValue={work.absentAlert} disabled={!canEdit} required /></Field>
+      <Field label="แจ้งเตือนคำขอค้างเกิน (วัน, 0 = ปิด)" className={f.full}><Input type="number" name="staleDays" min={0} max={60} step={1} defaultValue={work.staleDays} disabled={!canEdit} required /></Field>
       <p className={`${f.full} muted`} style={{ fontSize: 13 }}>ค่าแรงรายชั่วโมง = เงินเดือน ÷ 30 วัน ÷ 8 ชั่วโมง คำนวณ OT จากคำขอที่อนุมัติแล้วเข้าสลิปเงินเดือนของเดือนนั้นอัตโนมัติ</p>
       {canEdit && (
         <div className={`${f.full} ${f.footer}`}>
