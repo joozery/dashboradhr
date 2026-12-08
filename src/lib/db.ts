@@ -21,6 +21,9 @@ export type DailyReportDoc = { _id: string; employee: string; date: string; text
 export type EmployeeRecordDoc = { _id: string; employee: string; kind: RecordKind; date: string; text: string; score?: number; by: string; createdAt: string };
 /** Company news shown to every employee in the app (home card + notifications). */
 export type AnnouncementDoc = { _id: string; title: string; body: string; createdBy: string; createdAt: string };
+/** Saved AI output so a page load never spends an API call. _id = `${kind}:${key}` (e.g. "perf:e1:2026-12", "payroll:2026-12"). */
+export type AiReportDoc = { _id: string; kind: "perf" | "payroll"; text: string; provider: string; model: string; createdAt: string; createdBy: string };
+export type PushTokenDoc = { _id: string; employee: string; platform: "ios" | "android"; updatedAt: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
 export type FileRef = { key: string; name: string; type: string; size: number }; // object in the S3/R2 bucket, see lib/storage.ts
 export type EmployeeFileDoc = { id: string; kind: keyof typeof EMPLOYEE_DOC_KINDS; title: string; file: FileRef; uploadedAt: string; uploadedBy: string };
@@ -147,6 +150,8 @@ export async function collections() {
     holidays: db.collection<HolidayDoc>("holidays"),
     settings: db.collection<SettingDoc>("settings"),
     tasks: db.collection<TaskDoc>("tasks"),
+    pushTokens: db.collection<PushTokenDoc>("pushTokens"),
+    aiReports: db.collection<AiReportDoc>("aiReports"),
     announcements: db.collection<AnnouncementDoc>("announcements"),
     employeeRecords: db.collection<EmployeeRecordDoc>("employeeRecords"),
     dailyReports: db.collection<DailyReportDoc>("dailyReports"),

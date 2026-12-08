@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { MANAGERS } from "@/lib/config";
 import { collections } from "@/lib/db";
+import { sendPush } from "@/lib/push";
 
 export type AnnounceState = { error: string; saved: number };
 
@@ -18,6 +19,7 @@ export async function createAnnouncement(prev: AnnounceState, formData: FormData
   const { announcements } = await collections();
   await announcements.insertOne({ _id: `a${Date.now().toString(36)}${randomBytes(3).toString("hex")}`, title, body, createdBy: user.id, createdAt: new Date().toISOString() });
   await audit("announcement.create", title);
+  void sendPush("all", `ข่าวสาร: ${title}`, body.slice(0, 120));
   revalidatePath("/announcements");
   return { error: "", saved: Date.now() };
 }

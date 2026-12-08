@@ -1,5 +1,7 @@
 import { AlertTriangle, Banknote, Lock, ShieldPlus, Wallet } from "lucide-react";
 import { canManage } from "@/lib/config";
+import { AiReportCard } from "@/components/ai/AiReportCard";
+import { getActiveAi } from "@/lib/integrations";
 import { CloseMonthBar, type ApprovalState } from "@/components/payroll/CloseMonthBar";
 import { MonthNav } from "@/components/payroll/MonthNav";
 import { PayrollTable } from "@/components/payroll/PayrollTable";
@@ -20,6 +22,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
 
   const { rows, closed, noPunchData } = await getPayroll(month);
   const ap = (await (await collections()).settings.findOne({ _id: `payrollApproval:${month}` })) as { net: number; approvedAt?: string; approvedBy?: string } | null;
+  const [aiCfg, aiSaved] = await Promise.all([getActiveAi(), (await collections()).aiReports.findOne({ _id: `payroll:${month}` })]);
   const netNow = Math.round(rows.reduce((s, r) => s + r.slip.net, 0) * 100) / 100;
   const approval: ApprovalState = !ap ? { status: "none" } : ap.net !== netNow ? { status: "stale" } : ap.approvedAt ? { status: "approved", by: ap.approvedBy } : { status: "requested" };
   const totals = payrollTotals(rows);
@@ -46,6 +49,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
       </StatGrid>
       <div className={s.toolbar}><CloseMonthBar month={month} closed={Boolean(closed)} canEdit={canManage(user.role)} isExecutive={user.role === "executive"} approval={approval} /></div>
       <PayrollTable rows={rows} month={month} canEdit={canEdit} />
+      {canManage(user.role) && <div style={{ marginTop: 16 }}><AiReportCard title="สรุปเงินเดือนด้วย AI" description="เปรียบเทียบกับเดือนก่อน แจ้งความผิดปกติ และสรุปสำหรับผู้บริหาร (ไม่ส่งชื่อ เลขบัตร หรือบัญชีธนาคารให้ AI)" kind="payroll" reportKey="" month={month} text={aiSaved?.text} meta={aiSaved ? `${aiSaved.provider}/${aiSaved.model} · ${aiSaved.createdAt.slice(0, 16).replace("T", " ")}` : undefined} configured={Boolean(aiCfg)} /></div>}
     </>
   );
 }

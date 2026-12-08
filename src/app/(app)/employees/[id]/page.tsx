@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
 import { EmployeeDocuments } from "@/components/employees/EmployeeDocuments";
 import { EmployeeRecords } from "@/components/employees/EmployeeRecords";
+import { AiReportCard } from "@/components/ai/AiReportCard";
+import { getActiveAi } from "@/lib/integrations";
 import { PdpaCard } from "@/components/employees/PdpaCard";
 import { PhotoUpload } from "@/components/employees/PhotoUpload";
 import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
@@ -31,6 +33,8 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const { employee: e, branch, history, hasPassword } = profile;
   const [usage, quota] = await Promise.all([getLeaveUsage(e._id), getLeaveQuota()]);
   const isHr = canManage(user.role);
+  const aiMonth = bangkokDate().slice(0, 7);
+  const [aiCfg, aiSaved] = isHr ? await Promise.all([getActiveAi(), (await collections()).aiReports.findOne({ _id: `perf:${e._id}:${aiMonth}` })]) : [undefined, null];
   const records = isHr ? await (await collections()).employeeRecords.find({ employee: e._id }).sort({ date: -1, createdAt: -1 }).limit(50).toArray() : [];
 
   const idCard = formatIdCard(e.idCard);
@@ -114,6 +118,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         </Card>
       </div>
 
+      {isHr && <div style={{ marginTop: 16 }}><AiReportCard title="วิเคราะห์ผลงานด้วย AI" description="สรุปจุดเด่น จุดที่ควรปรับปรุง และข้อมูลประกอบโบนัส จากการลงเวลา งาน รายงานประจำวัน และประวัติ" kind="perf" reportKey={e._id} month={aiMonth} text={aiSaved?.text} meta={aiSaved ? `${aiSaved.provider}/${aiSaved.model} · ${aiSaved.createdAt.slice(0, 16).replace("T", " ")}` : undefined} configured={Boolean(aiCfg)} /></div>}
       {isHr && <div style={{ marginTop: 16 }}><EmployeeRecords employeeId={e._id} today={bangkokDate()} records={records.map((r) => ({ id: r._id, kind: r.kind, date: r.date, text: r.text, score: r.score }))} /></div>}
       {user.role === "executive" && <div style={{ marginTop: 16 }}><PdpaCard id={e._id} code={e.code} active={e.active} consentAt={e.pdpaConsent?.at} /></div>}
       {isHr && <div style={{ marginTop: 16 }}><EmployeeDocuments employeeId={e._id} documents={e.documents ?? []} canEdit /></div>}

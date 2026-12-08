@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
+import { sendPush } from "@/lib/push";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { isTaskPriority, MANAGERS } from "@/lib/config";
@@ -33,6 +34,7 @@ export async function createTask(prev: TaskFormState, formData: FormData): Promi
   const docs: TaskDoc[] = staff.map((e) => ({ _id: `t${Date.now().toString(36)}${randomBytes(3).toString("hex")}`, title, description, employee: e._id, assignedBy: user.id, priority, dueDate, status: "todo", createdAt: now, updatedAt: now }));
   await tasks.insertMany(docs);
   await audit("task.create", title, `${docs.length} คน · ส่ง ${dueDate}`);
+  void sendPush(docs.map((d) => d.employee), "มีงานใหม่", `${title} · ส่งภายใน ${dueDate}`);
   revalidatePath("/tasks");
   return { error: "", saved: Date.now() };
 }

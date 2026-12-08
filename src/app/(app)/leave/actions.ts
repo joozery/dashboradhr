@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { audit } from "@/lib/audit";
 import { uploadFile } from "@/lib/storage";
+import { sendPush } from "@/lib/push";
 import { requireUser } from "@/lib/auth";
 import { isLeaveType, LEAVE_TYPES, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type LeaveDoc } from "@/lib/db";
@@ -22,6 +23,7 @@ export async function decideLeave(id: string, decision: "approved" | "rejected",
   const user = await requireUser(MANAGERS);
   if (decision !== "approved" && decision !== "rejected") return "คำสั่งไม่ถูกต้อง";
   const { leaves } = await collections();
+  const target = await leaves.findOne({ _id: id }, { projection: { employee: 1 } });
   if (decision === "approved") {
     const leave = await leaves.findOne({ _id: id, status: "pending" });
     if (!leave) return "ใบลานี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
@@ -36,6 +38,7 @@ export async function decideLeave(id: string, decision: "approved" | "rejected",
     { $set: { status: decision, decidedBy: user.id, decidedAt: new Date().toISOString(), decisionNote: note.trim().slice(0, 300) } },
   );
   if (result.matchedCount === 0) return "ใบลานี้ถูกดำเนินการไปแล้วหรือไม่พบข้อมูล";
+  if (target) void sendPush([target.employee], decision === "approved" ? "ใบลาได้รับอนุมัติ" : "ใบลาไม่ได้รับอนุมัติ", note.trim().slice(0, 100) || "ดูรายละเอียดในแอป");
   await audit("leave.decide", id, `${decision}${note.trim() ? " · " + note.trim().slice(0, 100) : ""}`);
   refresh();
   return "";

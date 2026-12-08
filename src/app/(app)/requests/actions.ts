@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
-import { CERT_KINDS, isRequestKind, type CertKind, MANAGERS } from "@/lib/config";
+import { CERT_KINDS, isRequestKind, REQUEST_KINDS, type CertKind, MANAGERS } from "@/lib/config";
 import { collections, EMPLOYEE_SAFE, type RequestDoc } from "@/lib/db";
 import { bangkokDate, isDate, isMonth } from "@/lib/format";
+import { sendPush } from "@/lib/push";
 import { deleteFile, uploadFile } from "@/lib/storage";
 import { advanceHeadroom, getWorkSettings, isTime } from "@/lib/work-settings";
 
@@ -29,6 +30,7 @@ export async function decideRequest(id: string, decision: "approved" | "rejected
     const at = (t: string) => new Date(`${found.fixDate}T${t}:00+07:00`).toISOString();
     await punches.updateOne({ employee: found.employee, date: found.fixDate }, { $set: { checkIn: at(found.fixIn), checkOut: found.fixOut ? at(found.fixOut) : null } }, { upsert: true });
   }
+  void sendPush([found.employee], `${decision === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"}: ${REQUEST_KINDS[found.kind]}`, note.trim().slice(0, 100) || "ดูรายละเอียดในแอป");
   await audit("request.decide", id, `${decision}${note.trim() ? " · " + note.trim().slice(0, 100) : ""}`);
   refresh();
   return "";

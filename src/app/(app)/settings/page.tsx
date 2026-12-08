@@ -1,6 +1,10 @@
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
 import { BranchCards } from "@/components/settings/BranchCards";
 import { BranchDialog } from "@/components/settings/BranchDialog";
+import { IntegrationsPanel, type IntegrationsView } from "@/components/settings/IntegrationsPanel";
+import { headers } from "next/headers";
+import { aiUsageThisMonth } from "@/lib/ai";
+import { AI_PROVIDERS, getIntegrations, type AiProvider } from "@/lib/integrations";
 import { WorkSettingsForm } from "@/components/settings/WorkSettingsForm";
 import { LeaveQuotaForm } from "@/components/settings/LeaveQuotaForm";
 import { ProfileCard } from "@/components/settings/ProfileCard";
@@ -18,16 +22,29 @@ import { getWorkSettings } from "@/lib/work-settings";
 import s from "./settings.module.css";
 
 export const metadata = { title: "ตั้งค่า | HR Dashboard" };
-const TABS: SettingsTab[] = ["account", "users", "branches", "leave", "work"];
+const TABS: SettingsTab[] = ["account", "users", "branches", "leave", "work", "integrations"];
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const me = await requireUser();
   const { tab: raw } = await searchParams;
-  const tab = TABS.find((t) => t === raw) ?? "account";
+  const tab = TABS.find((t) => t === raw && (t !== "integrations" || me.role === "executive")) ?? "account";
   const canEdit = canManage(me.role);
 
   const quota = tab === "leave" ? await getLeaveQuota() : undefined;
   const work = tab === "work" ? await getWorkSettings() : undefined;
+  let integrations: IntegrationsView | undefined;
+  if (tab === "integrations") {
+    const [doc, used, h] = await Promise.all([getIntegrations(), aiUsageThisMonth(), headers()]);
+    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+    integrations = {
+      providers: (Object.keys(AI_PROVIDERS) as AiProvider[]).map((id) => ({ id, label: AI_PROVIDERS[id].label, keyHint: AI_PROVIDERS[id].keyHint, defaultModel: AI_PROVIDERS[id].defaultModel, saved: doc.ai?.[id] && { mask: doc.ai[id]!.mask, model: doc.ai[id]!.model, updatedAt: doc.ai[id]!.updatedAt } })),
+      active: doc.activeAi, limit: doc.aiMonthlyLimit ?? 100, used,
+      fcm: doc.fcm && { projectId: doc.fcm.projectId, clientEmail: doc.fcm.clientEmail },
+      apns: doc.apns && { keyId: doc.apns.keyId, teamId: doc.apns.teamId, bundleId: doc.apns.bundleId, sandbox: doc.apns.sandbox },
+      scanners: (doc.scanners ?? []).map((d) => ({ id: d.id, name: d.name, lastSeen: d.lastSeen })),
+      origin: `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`,
+    };
+  }
   const { users, branches, employees } = await collections();
   const [userList, branchList, staff] = await Promise.all([
     users.find({}, { projection: { passwordHash: 0 } }).sort({ role: 1, _id: 1 }).toArray(),
@@ -39,7 +56,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     <>
       <PageHeader title="ตั้งค่า" description="จัดการบัญชี ผู้ใช้ และสาขาของระบบ" />
       <div className={s.layout}>
-        <SettingsNav active={tab} counts={{ users: userList.length, branches: branchList.length }} />
+        <SettingsNav active={tab} isExecutive={me.role === "executive"} counts={{ users: userList.length, branches: branchList.length }} />
         <div className={s.panel}>
           {tab === "account" && (
             <>
@@ -65,6 +82,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <Card title="เวลาทำงานและ OT" description="ใช้กับพนักงานทุกคนและทุกสาขา">
               <WorkSettingsForm work={work} canEdit={canEdit} />
             </Card>
+          )}
+          {tab === "integrations" && integrations && (
+            <IntegrationsPanel view={integrations} />
           )}
           {tab === "leave" && quota && (
             <Card title="สิทธิ์วันลาต่อปี" description="ใช้กับพนักงานทุกคน นับตามปีปฏิทิน (ม.ค.-ธ.ค.)">
