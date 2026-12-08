@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
 import { EmployeeDocuments } from "@/components/employees/EmployeeDocuments";
 import { EmployeeRecords } from "@/components/employees/EmployeeRecords";
+import { PdpaCard } from "@/components/employees/PdpaCard";
 import { PhotoUpload } from "@/components/employees/PhotoUpload";
 import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
@@ -114,6 +115,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
       </div>
 
       {isHr && <div style={{ marginTop: 16 }}><EmployeeRecords employeeId={e._id} today={bangkokDate()} records={records.map((r) => ({ id: r._id, kind: r.kind, date: r.date, text: r.text, score: r.score }))} /></div>}
+      {user.role === "executive" && <div style={{ marginTop: 16 }}><PdpaCard id={e._id} code={e.code} active={e.active} consentAt={e.pdpaConsent?.at} /></div>}
       {isHr && <div style={{ marginTop: 16 }}><EmployeeDocuments employeeId={e._id} documents={e.documents ?? []} canEdit /></div>}
 
       <h2 className={s.section}>การลงเวลา 14 วันล่าสุด</h2>

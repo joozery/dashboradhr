@@ -217,3 +217,23 @@ export async function addEmployeeRecord(prev: EmployeeFormState, formData: FormD
   revalidatePath(`/employees/${id}`);
   return { error: "", saved: Date.now() };
 }
+
+/** PDPA erasure for a former employee: wipes personal data and files but keeps the id, code and payroll history (legal retention). Executives only. */
+export async function anonymizeEmployee(id: string, confirmCode: string): Promise<string> {
+  const user = await requireUser(["executive"]);
+  const { employees } = await collections();
+  const e = await employees.findOne({ _id: id });
+  if (!e) return "ไม่พบพนักงาน";
+  if (e.active) return "ต้องตั้งพนักงานเป็นลาออกก่อน";
+  if (confirmCode.trim().toUpperCase() !== e.code) return "รหัสพนักงานที่พิมพ์ยืนยันไม่ตรง";
+  for (const f of [e.photo, ...(e.documents ?? []).map((d) => d.file)]) if (f) await deleteFile(f.key).catch(() => undefined);
+  await employees.updateOne({ _id: id }, {
+    $set: { prefix: "", firstName: "ผู้ใช้ที่ถูกลบ", lastName: e.code, nickname: "", phone: "" },
+    $unset: { idCard: "", bankName: "", bankAccount: "", passwordHash: "", photo: "", documents: "", emergencyName: "", emergencyPhone: "", emergencyRelation: "", pdpaConsent: "" },
+  });
+  const { employeeRecords } = await collections();
+  await employeeRecords.deleteMany({ employee: id, kind: { $in: ["warning", "appraisal", "note"] } });
+  await audit("pdpa.anonymize", e.code, `โดย ${user.id}`);
+  revalidatePath("/", "layout");
+  return "";
+}

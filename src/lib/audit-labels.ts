@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = {
   "request.decide": "อนุมัติ/ไม่อนุมัติคำขอ",
   "employee.record": "บันทึกประวัติพนักงาน",
   "request.proof": "แนบ/เปิดหลักฐานการโอนเงินเบิก",
+  "pdpa.export": "ส่งออกข้อมูลส่วนบุคคลของพนักงาน",
+  "pdpa.anonymize": "ลบ/ทำให้ข้อมูลพนักงานไม่ระบุตัวตน",
   "announcement.create": "ประกาศข่าวสาร",
   "announcement.delete": "ลบข่าวสาร",
   "task.create": "มอบหมายงาน",
