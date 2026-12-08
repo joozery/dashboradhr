@@ -7,6 +7,9 @@ export type PayslipInput = {
   allowance: number;
   commission: number;
   otherEarnings: number;
+  bonus?: number;
+  diligence?: number; // diligence allowance (เบี้ยขยัน)
+  tax?: number; // withholding tax entered by HR
   otherDeductions: number;
   advances: number;
   absentDays: number;
@@ -30,10 +33,13 @@ export function computePayslip(i: PayslipInput) {
     { label: "ค่าตำแหน่ง", amount: i.allowance },
     { label: "ค่าคอมมิชชั่น", amount: i.commission },
     ...(otPay > 0 ? [{ label: `ค่าล่วงเวลา OT (${otHours} ชม.)`, amount: otPay }] : []),
+    ...((i.diligence ?? 0) > 0 ? [{ label: "เบี้ยขยัน", amount: i.diligence ?? 0 }] : []),
+    ...((i.bonus ?? 0) > 0 ? [{ label: "โบนัส", amount: i.bonus ?? 0 }] : []),
     { label: "รายได้อื่นๆ", amount: i.otherEarnings },
   ];
   const deductions = [
     { label: "ประกันสังคม (5%)", amount: sso },
+    ...((i.tax ?? 0) > 0 ? [{ label: "ภาษีหัก ณ ที่จ่าย", amount: i.tax ?? 0 }] : []),
     { label: "หักเบิกเงินล่วงหน้า", amount: i.advances },
     { label: `หักขาดงาน (${i.absentDays} วัน)`, amount: absentDeduction },
     { label: "หักอื่นๆ", amount: i.otherDeductions },

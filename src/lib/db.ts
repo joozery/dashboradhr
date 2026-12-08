@@ -93,6 +93,9 @@ export type PayrollAdjustmentDoc = {
   commission: number;
   otherEarnings: number;
   otherDeductions: number;
+  bonus?: number;
+  diligence?: number;
+  tax?: number;
   absentDays?: number; // overrides the automatic count when set
   note: string;
   updatedBy: string;

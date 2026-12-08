@@ -221,7 +221,7 @@ export type PayrollRow = {
   autoAbsentDays: number;
   leaveDays: number;
   otHours: number;
-  adjustment?: Pick<PayrollAdjustmentDoc, "commission" | "otherEarnings" | "otherDeductions" | "absentDays" | "note">;
+  adjustment?: Pick<PayrollAdjustmentDoc, "commission" | "otherEarnings" | "otherDeductions" | "bonus" | "diligence" | "tax" | "absentDays" | "note">;
   slip: Payslip;
 };
 
@@ -278,7 +278,7 @@ export async function getPayroll(ym: string) {
     const absentDays = adj?.absentDays ?? autoAbsent;
     const slip = computePayslip({
       salary: e.salary, allowance: e.positionAllowance,
-      commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0,
+      commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? 0, tax: adj?.tax ?? 0,
       advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
       absentDays,
       otHours, otMultiplier: work.otMultiplier,
@@ -287,7 +287,7 @@ export async function getPayroll(ym: string) {
       employeeId: e._id, code: e.code, name: `${e.prefix}${e.firstName} ${e.lastName}`,
       branch: branchList.find((b) => b._id === e.branchId)?.name ?? "",
       absentDays, autoAbsentDays: autoAbsent, leaveDays, otHours,
-      adjustment: adj && { commission: adj.commission, otherEarnings: adj.otherEarnings, otherDeductions: adj.otherDeductions, absentDays: adj.absentDays, note: adj.note },
+      adjustment: adj && { commission: adj.commission, otherEarnings: adj.otherEarnings, otherDeductions: adj.otherDeductions, bonus: adj.bonus, diligence: adj.diligence, tax: adj.tax, absentDays: adj.absentDays, note: adj.note },
       slip,
     };
   });

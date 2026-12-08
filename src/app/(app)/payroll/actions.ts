@@ -30,7 +30,10 @@ export async function saveAdjustment(prev: AdjustState, formData: FormData): Pro
   const commission = money(formData.get("commission"));
   const otherEarnings = money(formData.get("otherEarnings"));
   const otherDeductions = money(formData.get("otherDeductions"));
-  if ([commission, otherEarnings, otherDeductions].some(Number.isNaN)) return fail("จำนวนเงินไม่ถูกต้อง");
+  const bonus = money(formData.get("bonus"));
+  const diligence = money(formData.get("diligence"));
+  const tax = money(formData.get("tax"));
+  if ([commission, otherEarnings, otherDeductions, bonus, diligence, tax].some(Number.isNaN)) return fail("จำนวนเงินไม่ถูกต้อง");
 
   const absentRaw = String(formData.get("absentDays") ?? "").trim();
   let absentDays: number | undefined;
@@ -42,7 +45,7 @@ export async function saveAdjustment(prev: AdjustState, formData: FormData): Pro
   await adjustments.updateOne(
     { _id: `${month}|${employee}` },
     {
-      $set: { month, employee, commission, otherEarnings, otherDeductions, note: String(formData.get("note") ?? "").trim().slice(0, 300), updatedBy: user.id, updatedAt: new Date().toISOString(), ...(absentDays !== undefined ? { absentDays } : {}) },
+      $set: { month, employee, commission, otherEarnings, otherDeductions, bonus, diligence, tax, note: String(formData.get("note") ?? "").trim().slice(0, 300), updatedBy: user.id, updatedAt: new Date().toISOString(), ...(absentDays !== undefined ? { absentDays } : {}) },
       ...(absentDays === undefined ? { $unset: { absentDays: "" } } : {}),
     },
     { upsert: true },
