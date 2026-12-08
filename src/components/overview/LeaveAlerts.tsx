@@ -1,3 +1,4 @@
+import { photoSrc } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -15,7 +16,7 @@ export function LeaveAlerts({ alerts }: { alerts: LeaveAlert[] }) {
         <ul className={s.list}>
           {alerts.map((a) => (
             <li key={`${a.employee._id}|${a.type}`}>
-              <Avatar name={a.employee.firstName} size="sm" />
+              <Avatar name={a.employee.firstName} size="sm" src={photoSrc(a.employee)} />
               <span>{a.employee.prefix}{a.employee.firstName} {a.employee.lastName}</span>
               <span className={s.branch}>{LEAVE_TYPES[a.type]} · ใช้ {a.used}/{a.quota} วัน</span>
               <Badge tone="danger">{a.out ? "หมดแล้ว" : `เหลือ ${a.remaining} วัน`}</Badge>

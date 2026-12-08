@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table } from "@/components/ui/Table";
-import { duration } from "@/lib/format";
+import { duration, photoSrc } from "@/lib/format";
 import type { AttendanceRow } from "@/lib/queries";
 import { StatusBadge } from "./StatusBadge";
 import s from "./AttendanceTable.module.css";
@@ -18,7 +18,7 @@ export function AttendanceTable({ rows, isToday }: { rows: AttendanceRow[]; isTo
           <tr key={e._id}>
             <td>
               <div className={s.person}>
-                <Avatar name={e.firstName} />
+                <Avatar name={e.firstName} src={photoSrc(e)} />
                 <div><div className={s.name}>{e.prefix}{e.firstName} {e.lastName}</div><div className={s.sub}>{e.code}{e.nickname ? ` · ${e.nickname}` : ""}</div></div>
               </div>
             </td>

@@ -7,7 +7,7 @@ import { DecisionBadge } from "@/components/ui/DecisionBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table } from "@/components/ui/Table";
 import { CERT_KINDS, REQUEST_KINDS } from "@/lib/config";
-import { baht, thaiDate, thaiMonth } from "@/lib/format";
+import { baht, thaiDate, thaiMonth, photoSrc } from "@/lib/format";
 import type { RequestRow } from "@/lib/queries";
 import s from "@/components/leave/LeaveTable.module.css";
 
@@ -31,7 +31,7 @@ export function RequestTable({ rows, canDecide }: { rows: RequestRow[]; canDecid
           <tr key={r._id}>
             <td>
               <div className={s.person}>
-                <Avatar name={e?.firstName ?? "?"} />
+                <Avatar name={e?.firstName ?? "?"} src={photoSrc(e)} />
                 <div>
                   <div className={s.name}>{e ? `${e.prefix}${e.firstName} ${e.lastName}` : "ไม่พบพนักงาน"}</div>
                   <div className={s.sub}>{e?.code}</div>

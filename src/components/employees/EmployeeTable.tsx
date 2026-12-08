@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table } from "@/components/ui/Table";
 import type { BranchDoc, EmployeeDoc } from "@/lib/db";
-import { baht, tenure } from "@/lib/format";
+import { baht, tenure, photoSrc } from "@/lib/format";
 import s from "./EmployeeTable.module.css";
 
 export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[]; branches: BranchDoc[] }) {
@@ -20,7 +20,7 @@ export function EmployeeTable({ employees, branches }: { employees: EmployeeDoc[
           <tr key={e._id} className={e.active ? undefined : s.inactive}>
             <td>
               <Link href={`/employees/${e._id}`} className={s.person}>
-                <Avatar name={e.firstName} />
+                <Avatar name={e.firstName} src={photoSrc(e)} />
                 <span>
                   <span className={s.name}>{e.prefix}{e.firstName} {e.lastName}{e.nickname && <span className={s.nick}> ({e.nickname})</span>}</span>
                   <span className={s.code}>{e.code}</span>

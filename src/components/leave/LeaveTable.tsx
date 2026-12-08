@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table } from "@/components/ui/Table";
 import { LEAVE_TYPES } from "@/lib/config";
-import { bangkokDate } from "@/lib/format";
+import { bangkokDate, photoSrc } from "@/lib/format";
 import type { LeaveRow } from "@/lib/queries";
 import { DecisionActions } from "@/components/ui/DecisionActions";
 import { DecisionBadge } from "@/components/ui/DecisionBadge";
@@ -25,7 +25,7 @@ export function LeaveTable({ rows, canDecide }: { rows: LeaveRow[]; canDecide: b
           <tr key={l._id}>
             <td>
               <div className={s.person}>
-                <Avatar name={e?.firstName ?? "?"} />
+                <Avatar name={e?.firstName ?? "?"} src={photoSrc(e)} />
                 <div>
                   <div className={s.name}>{e ? `${e.prefix}${e.firstName} ${e.lastName}` : "ไม่พบพนักงาน"}</div>
                   <div className={s.sub}>{e?.code} · ยื่นเมื่อ {l.createdAt.slice(0, 10)}</div>

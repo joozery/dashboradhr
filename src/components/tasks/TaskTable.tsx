@@ -1,3 +1,4 @@
+import { photoSrc } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { DecisionActions } from "@/components/ui/DecisionActions";
@@ -26,7 +27,7 @@ export function TaskTable({ rows, canEdit }: { rows: TaskRow[]; canEdit: boolean
               {t.submitNote && <span className={s.sub}>รายงานจากพนักงาน: {t.submitNote}</span>}
               {t.reviewNote && <span className={s.sub}>หมายเหตุผู้ตรวจ: {t.reviewNote}</span>}
             </td>
-            <td data-label="ผู้รับผิดชอบ">{e ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Avatar name={e.firstName} size="sm" />{e.prefix}{e.firstName}</span> : "–"}</td>
+            <td data-label="ผู้รับผิดชอบ">{e ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Avatar name={e.firstName} size="sm" src={photoSrc(e)} />{e.prefix}{e.firstName}</span> : "–"}</td>
             <td data-label="ความสำคัญ"><Badge tone={PRIORITY_TONE[t.priority]}>{TASK_PRIORITY[t.priority]}</Badge></td>
             <td data-label="กำหนดส่ง"><span className={overdue ? s.late : undefined}>{t.dueDate}{overdue && " · เกินกำหนด"}</span></td>
             <td data-label="สถานะ"><Badge tone={STATUS_TONE[t.status]}>{TASK_STATUS[t.status]}</Badge></td>

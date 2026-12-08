@@ -46,3 +46,6 @@ export const duration = (minutes: number) => {
 /** "2026-12-05" → "5 ธ.ค." */
 export const shortThaiDate = (date: string) => new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
 export const shortWeekday = (date: string) => new Date(`${date}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: TIME_ZONE, weekday: "short" });
+
+/** Avatar URL for an employee with a profile photo (the `v` param busts the cache when it changes). */
+export const photoSrc = (e: { _id: string; photo?: { key: string } } | undefined) => (e?.photo ? `/employees/${e._id}/file/photo?v=${e.photo.key.slice(-12)}` : undefined);

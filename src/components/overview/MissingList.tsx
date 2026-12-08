@@ -1,3 +1,4 @@
+import { photoSrc } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -14,7 +15,7 @@ export function MissingList({ rows }: { rows: AttendanceRow[] }) {
         <ul className={`${s.list} ${s.scroll}`}>
           {rows.map(({ employee: e, branch }) => (
             <li key={e._id}>
-              <Avatar name={e.firstName} size="sm" />
+              <Avatar name={e.firstName} size="sm" src={photoSrc(e)} />
               <span>{e.prefix}{e.firstName} {e.lastName}</span>
               <span className={s.branch}>{branch?.name}</span>
             </li>
