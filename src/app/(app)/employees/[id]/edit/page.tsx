@@ -24,7 +24,7 @@ export default async function EditEmployeePage({ params }: PageProps<"/employees
         cancelHref={`/employees/${id}`}
         values={{
           id: e._id, code: e.code, prefix: e.prefix, firstName: e.firstName, lastName: e.lastName, nickname: e.nickname, phone: e.phone, idCard: e.idCard ?? "",
-          department: e.department ?? "", emergencyName: e.emergencyName ?? "", emergencyPhone: e.emergencyPhone ?? "", emergencyRelation: e.emergencyRelation ?? "",
+          shiftStart: e.shiftStart ?? "", shiftEnd: e.shiftEnd ?? "", department: e.department ?? "", emergencyName: e.emergencyName ?? "", emergencyPhone: e.emergencyPhone ?? "", emergencyRelation: e.emergencyRelation ?? "",
           position: e.position, branchId: e.branchId, startDate: e.startDate, dayOff: e.dayOff, salary: e.salary, positionAllowance: e.positionAllowance,
           bankName: e.bankName ?? "", bankAccount: e.bankAccount ?? "",
         }}

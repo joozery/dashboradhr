@@ -16,7 +16,7 @@ const initial: EmployeeFormState = { error: "", saved: 0 };
 
 export type EmployeeFormValues = {
   id: string; code: string; prefix: string; firstName: string; lastName: string; nickname: string; phone: string; idCard: string;
-  department: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string; position: string; branchId: string; startDate: string; dayOff: number; salary: number; positionAllowance: number; bankName: string; bankAccount: string;
+  shiftStart: string; shiftEnd: string; department: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string; position: string; branchId: string; startDate: string; dayOff: number; salary: number; positionAllowance: number; bankName: string; bankAccount: string;
 };
 
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
@@ -57,6 +57,8 @@ export function EmployeeForm({ branches, values, successHref, cancelHref }: { br
       <fieldset className={s.group}>
         <legend>ข้อมูลการทำงาน</legend>
         <Field label="ตำแหน่ง"><Input name="position" defaultValue={v?.position ?? "พนักงานขาย"} maxLength={60} required /></Field>
+        <Field label="เวลาเข้ากะ (เว้นว่าง = ตามค่าบริษัท)"><Input type="time" name="shiftStart" defaultValue={v?.shiftStart} /></Field>
+        <Field label="เวลาออกกะ"><Input type="time" name="shiftEnd" defaultValue={v?.shiftEnd} /></Field>
         <Field label="แผนก"><Input name="department" defaultValue={v?.department} maxLength={60} /></Field>
         <Field label="สาขา"><Select name="branchId" defaultValue={v?.branchId}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label="วันเริ่มงาน"><Input type="date" name="startDate" defaultValue={v?.startDate} required /></Field>

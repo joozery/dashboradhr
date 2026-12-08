@@ -44,6 +44,8 @@ export type EmployeeDoc = {
   passwordHash?: string; // employee-app login (username = code)
   mustChangePassword?: boolean;
   department?: string;
+  shiftStart?: string; // personal shift overrides the company default in settings
+  shiftEnd?: string;
   emergencyName?: string;
   emergencyPhone?: string;
   emergencyRelation?: string;

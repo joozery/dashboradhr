@@ -74,6 +74,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             { label: "รหัสพนักงาน", value: e.code },
             { label: "ตำแหน่ง", value: e.position },
             { label: "แผนก", value: e.department },
+            { label: "กะทำงาน", value: e.shiftStart ? `${e.shiftStart}-${e.shiftEnd}` : "ตามค่าบริษัท" },
             { label: "สาขา", value: branch?.name },
             { label: "วันเริ่มงาน", value: e.startDate },
             { label: "อายุงาน", value: tenure(e.startDate) },

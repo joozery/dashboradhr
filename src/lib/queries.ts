@@ -44,14 +44,14 @@ export async function getAttendance(date: string) {
 
   const items: AttendanceRow[] = staff.map((employee) => {
     const p = punchOf.get(employee._id);
-    const status = statusFor(employee.dayOff, date, p?.checkIn, onLeave.has(employee._id), holiday, shiftStart);
+    const status = statusFor(employee.dayOff, date, p?.checkIn, onLeave.has(employee._id), holiday, employee.shiftStart ?? shiftStart);
     return {
       employee,
       branch: branchList.find((b) => b._id === employee.branchId),
       checkIn: p ? bangkokTime(p.checkIn) : null,
       checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null,
       status,
-      lateMinutes: p ? Math.max(0, minutesOf(bangkokTime(p.checkIn)) - minutesOf(shiftStart)) : 0,
+      lateMinutes: p ? Math.max(0, minutesOf(bangkokTime(p.checkIn)) - minutesOf(employee.shiftStart ?? shiftStart)) : 0,
       workedMinutes: p?.checkOut ? Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000)) : null,
     };
   });
@@ -113,7 +113,7 @@ export async function getEmployeeProfile(id: string, days = 14) {
   const punchOf = new Map(rows.map((p) => [p.date, p]));
   const history = dates.map((date) => {
     const p = punchOf.get(date);
-    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > shiftStart ? "late" : "on-time") : employee.dayOff === weekday(date) || date < employee.startDate ? "day-off" : leaveRows.some((l) => l.startDate <= date && l.endDate >= date) ? "leave" : "missing";
+    const status: AttendanceStatus = p ? (bangkokTime(p.checkIn) > (employee.shiftStart ?? shiftStart) ? "late" : "on-time") : employee.dayOff === weekday(date) || date < employee.startDate ? "day-off" : leaveRows.some((l) => l.startDate <= date && l.endDate >= date) ? "leave" : "missing";
     return { date, status, checkIn: p ? bangkokTime(p.checkIn) : null, checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null };
   });
   return { employee, branch, history, hasPassword };
@@ -308,7 +308,7 @@ export async function getAttendanceTrend(endDate: string, days = 7): Promise<Tre
   const dates = Array.from({ length: days }, (_, i) => addDays(endDate, i - (days - 1)));
   const { employees, punches, leaves } = await collections();
   const [staff, punchRows, leaveRows] = await Promise.all([
-    employees.find({ active: true, startDate: { $lte: endDate } }, { projection: { _id: 1, dayOff: 1, startDate: 1 } }).toArray(),
+    employees.find({ active: true, startDate: { $lte: endDate } }, { projection: { _id: 1, dayOff: 1, startDate: 1, shiftStart: 1 } }).toArray(),
     punches.find({ date: { $gte: dates[0], $lte: endDate } }, { projection: { employee: 1, date: 1, checkIn: 1 } }).toArray(),
     leaves.find({ status: "approved", startDate: { $lte: endDate }, endDate: { $gte: dates[0] } }, { projection: { employee: 1, startDate: 1, endDate: 1 } }).toArray(),
   ]);
@@ -321,7 +321,7 @@ export async function getAttendanceTrend(endDate: string, days = 7): Promise<Tre
     for (const e of staff) {
       if (e.startDate > date) continue;
       const onLeave = leaveRows.some((l) => l.employee === e._id && l.startDate <= date && l.endDate >= date);
-      const st = statusFor(e.dayOff, date, punchAt.get(`${e._id}|${date}`), onLeave, holidaySet.has(date), shiftStart);
+      const st = statusFor(e.dayOff, date, punchAt.get(`${e._id}|${date}`), onLeave, holidaySet.has(date), e.shiftStart ?? shiftStart);
       if (st === "on-time") day.onTime++; else if (st === "late") day.late++; else if (st === "missing") day.missing++; else if (st === "leave") day.leave++; else day.dayOff++;
     }
     day.working = day.onTime + day.late + day.missing;
@@ -376,8 +376,8 @@ export async function getMonthlyAttendanceReport(ym: string): Promise<Attendance
     for (let d = employee.startDate > first ? employee.startDate : first; d <= end; d = addDays(d, 1)) {
       const p = punchOf.get(`${employee._id}|${d}`);
       const onLeave = leaveRows.some((l) => l.employee === employee._id && l.startDate <= d && l.endDate >= d);
-      const st = statusFor(employee.dayOff, d, p?.checkIn, onLeave, holidaySet.has(d), work.shiftStart);
-      if (st === "on-time") { row.onTime++; row.worked++; } else if (st === "late") { row.late++; row.worked++; row.lateMinutes += Math.max(0, minutesOf(bangkokTime(p!.checkIn)) - minutesOf(work.shiftStart)); }
+      const st = statusFor(employee.dayOff, d, p?.checkIn, onLeave, holidaySet.has(d), employee.shiftStart ?? work.shiftStart);
+      if (st === "on-time") { row.onTime++; row.worked++; } else if (st === "late") { row.late++; row.worked++; row.lateMinutes += Math.max(0, minutesOf(bangkokTime(p!.checkIn)) - minutesOf(employee.shiftStart ?? work.shiftStart)); }
       else if (st === "leave") row.leave++; else if (st === "missing" && d < today) row.absent++;
       if (p?.checkOut) row.workedMinutes += Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000));
     }

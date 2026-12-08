@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { bangkokDate, isDate } from "@/lib/format";
 import { collections, type EmployeeDoc } from "@/lib/db";
 import { isDuplicateKey } from "@/lib/mongo-errors";
+import { isTime } from "@/lib/work-settings";
 import { hashPassword } from "@/lib/password";
 import { deleteFile, uploadFile } from "@/lib/storage";
 import { isValidThaiId } from "@/lib/thai-id";
@@ -38,6 +39,11 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   if (!Number.isFinite(salary) || salary < 0 || salary > 10_000_000) return { error: "เงินเดือนไม่ถูกต้อง" };
   if (!Number.isFinite(positionAllowance) || positionAllowance < 0 || positionAllowance > 10_000_000) return { error: "ค่าตำแหน่งไม่ถูกต้อง" };
   if (!Number.isInteger(dayOff) || dayOff < 0 || dayOff > 6) return { error: "วันหยุดไม่ถูกต้อง" };
+  const shiftStart = text(f, "shiftStart");
+  const shiftEnd = text(f, "shiftEnd");
+  if ((shiftStart && !isTime(shiftStart)) || (shiftEnd && !isTime(shiftEnd))) return { error: "เวลากะไม่ถูกต้อง" };
+  if ((shiftStart && !shiftEnd) || (!shiftStart && shiftEnd)) return { error: "กรุณาระบุเวลาเข้าและออกของกะให้ครบ (หรือเว้นว่างทั้งคู่)" };
+  if (shiftStart && shiftEnd <= shiftStart) return { error: "เวลาออกกะต้องหลังเวลาเข้ากะ" };
   if (idCard && !isValidThaiId(idCard)) return { error: "เลขบัตรประชาชนไม่ถูกต้อง (13 หลัก ตรวจเลขท้ายไม่ผ่าน)" };
   if (bankName && !(BANKS as readonly string[]).includes(bankName)) return { error: "ธนาคารไม่ถูกต้อง" };
   if (bankAccount && !/^\d{10,15}$/.test(bankAccount)) return { error: "เลขบัญชีต้องเป็นตัวเลข 10-15 หลัก" };
@@ -51,7 +57,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
       prefix: text(f, "prefix"), firstName, lastName, nickname: text(f, "nickname").slice(0, 30), position: text(f, "position").slice(0, 60),
       branchId, startDate, salary, positionAllowance, phone: text(f, "phone").slice(0, 30), dayOff,
       ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}),
-      department: text(f, "department").slice(0, 60), emergencyName: text(f, "emergencyName").slice(0, 80), emergencyPhone: text(f, "emergencyPhone").slice(0, 30), emergencyRelation: text(f, "emergencyRelation").slice(0, 40),
+      ...(shiftStart ? { shiftStart, shiftEnd } : {}), department: text(f, "department").slice(0, 60), emergencyName: text(f, "emergencyName").slice(0, 80), emergencyPhone: text(f, "emergencyPhone").slice(0, 30), emergencyRelation: text(f, "emergencyRelation").slice(0, 40),
     },
   };
 }
@@ -91,12 +97,12 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
   const parsed = await parseEmployee(formData);
   if (parsed.error !== undefined) return fail(parsed.error);
 
-  const { idCard, bankName, bankAccount, ...rest } = parsed.fields;
+  const { idCard, bankName, bankAccount, shiftStart, shiftEnd, ...rest } = parsed.fields;
   const { employees } = await collections();
   const before = await employees.findOne({ _id: id }, { projection: { salary: 1, positionAllowance: 1, position: 1 } });
   const result = await employees.updateOne({ _id: id }, {
-    $set: { ...rest, ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
-    $unset: { ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
+    $set: { ...rest, ...(shiftStart ? { shiftStart, shiftEnd } : {}), ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
+    $unset: { ...(shiftStart ? {} : { shiftStart: "", shiftEnd: "" }), ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
   });
   if (result.matchedCount === 0) return fail("ไม่พบพนักงาน");
   if (before && (before.salary !== rest.salary || before.positionAllowance !== rest.positionAllowance || before.position !== rest.position)) {
