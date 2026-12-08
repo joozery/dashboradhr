@@ -2,7 +2,7 @@ import "server-only";
 import { MongoClient, type Db } from "mongodb";
 import type { Payslip } from "./payroll";
 import { EMPLOYEE_DOC_KINDS } from "./config";
-import type { TaskPriority, TaskStatus } from "./config";
+import type { RecordKind, TaskPriority, TaskStatus } from "./config";
 import type { CertKind, LeaveStatus, LeaveType, RequestKind, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
@@ -17,6 +17,8 @@ export type TaskDoc = {
 };
 /** One end-of-day report per employee per date (_id = `${employee}|${date}`), optionally with one attachment. */
 export type DailyReportDoc = { _id: string; employee: string; date: string; text: string; attachment?: FileRef; createdAt: string; updatedAt: string };
+/** HR-only history entry on an employee: appraisal, warning, salary change, status change, note. `score` 1-5 for appraisals. */
+export type EmployeeRecordDoc = { _id: string; employee: string; kind: RecordKind; date: string; text: string; score?: number; by: string; createdAt: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
 export type FileRef = { key: string; name: string; type: string; size: number }; // object in the S3/R2 bucket, see lib/storage.ts
 export type EmployeeFileDoc = { id: string; kind: keyof typeof EMPLOYEE_DOC_KINDS; title: string; file: FileRef; uploadedAt: string; uploadedBy: string };
@@ -41,12 +43,16 @@ export type EmployeeDoc = {
   bankAccount?: string;
   passwordHash?: string; // employee-app login (username = code)
   mustChangePassword?: boolean;
+  department?: string;
+  emergencyName?: string;
+  emergencyPhone?: string;
+  emergencyRelation?: string;
   photo?: FileRef;
   documents?: EmployeeFileDoc[]; // HR-only files (contract, ID copy, ...); keep out of list queries via EMPLOYEE_SAFE
 };
 
 /** Projection that leaves out national ID, bank account and password hash. */
-export const EMPLOYEE_SAFE = { idCard: 0, bankAccount: 0, passwordHash: 0, documents: 0 } as const;
+export const EMPLOYEE_SAFE = { emergencyName: 0, emergencyPhone: 0, emergencyRelation: 0, idCard: 0, bankAccount: 0, passwordHash: 0, documents: 0 } as const;
 /** Written by the employee app. `employee` is the EmployeeDoc _id; timestamps are ISO strings. */
 export type PunchDoc = { employee: string; date: string; checkIn: string; checkOut: string | null };
 
@@ -132,6 +138,7 @@ export async function collections() {
     holidays: db.collection<HolidayDoc>("holidays"),
     settings: db.collection<SettingDoc>("settings"),
     tasks: db.collection<TaskDoc>("tasks"),
+    employeeRecords: db.collection<EmployeeRecordDoc>("employeeRecords"),
     dailyReports: db.collection<DailyReportDoc>("dailyReports"),
     employees: db.collection<EmployeeDoc>("employees"),
     punches: db.collection<PunchDoc>("punches"),

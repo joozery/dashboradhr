@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
-import { BANKS, EMPLOYEE_DOC_KINDS, MANAGERS } from "@/lib/config";
+import { BANKS, EMPLOYEE_DOC_KINDS, isRecordKind, MANAGERS } from "@/lib/config";
 import { randomBytes } from "node:crypto";
+import { bangkokDate, isDate } from "@/lib/format";
 import { collections, type EmployeeDoc } from "@/lib/db";
-import { isDate } from "@/lib/format";
 import { isDuplicateKey } from "@/lib/mongo-errors";
 import { hashPassword } from "@/lib/password";
 import { deleteFile, uploadFile } from "@/lib/storage";
@@ -51,6 +51,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
       prefix: text(f, "prefix"), firstName, lastName, nickname: text(f, "nickname").slice(0, 30), position: text(f, "position").slice(0, 60),
       branchId, startDate, salary, positionAllowance, phone: text(f, "phone").slice(0, 30), dayOff,
       ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}),
+      department: text(f, "department").slice(0, 60), emergencyName: text(f, "emergencyName").slice(0, 80), emergencyPhone: text(f, "emergencyPhone").slice(0, 30), emergencyRelation: text(f, "emergencyRelation").slice(0, 40),
     },
   };
 }
@@ -84,7 +85,7 @@ export async function createEmployee(prev: EmployeeFormState, formData: FormData
 
 /** Edits personal / work / pay data. The code (login name) and password are not touched here. */
 export async function updateEmployee(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
-  await requireUser(MANAGERS);
+  const user = await requireUser(MANAGERS);
   const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
   const id = text(formData, "id");
   const parsed = await parseEmployee(formData);
@@ -92,11 +93,21 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
 
   const { idCard, bankName, bankAccount, ...rest } = parsed.fields;
   const { employees } = await collections();
+  const before = await employees.findOne({ _id: id }, { projection: { salary: 1, positionAllowance: 1, position: 1 } });
   const result = await employees.updateOne({ _id: id }, {
     $set: { ...rest, ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
     $unset: { ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
   });
   if (result.matchedCount === 0) return fail("ไม่พบพนักงาน");
+  if (before && (before.salary !== rest.salary || before.positionAllowance !== rest.positionAllowance || before.position !== rest.position)) {
+    const { employeeRecords } = await collections();
+    const parts = [
+      before.salary !== rest.salary ? `เงินเดือน ${before.salary.toLocaleString("th-TH")} → ${rest.salary.toLocaleString("th-TH")}` : "",
+      before.positionAllowance !== rest.positionAllowance ? `ค่าตำแหน่ง ${before.positionAllowance.toLocaleString("th-TH")} → ${rest.positionAllowance.toLocaleString("th-TH")}` : "",
+      before.position !== rest.position ? `ตำแหน่ง ${before.position} → ${rest.position}` : "",
+    ].filter(Boolean);
+    await employeeRecords.insertOne({ _id: `r${Date.now().toString(36)}${randomBytes(3).toString("hex")}`, employee: id, kind: "salary", date: bangkokDate(), text: parts.join(" · "), by: user.id, createdAt: new Date().toISOString() });
+  }
   await audit("employee.update", id);
   revalidatePath("/", "layout");
   return { error: "", saved: Date.now() };
@@ -115,9 +126,10 @@ export async function resetEmployeePassword(id: string, password: string): Promi
 }
 
 export async function setActive(id: string, active: boolean) {
-  await requireUser(MANAGERS);
-  const { employees } = await collections();
+  const user = await requireUser(MANAGERS);
+  const { employees, employeeRecords } = await collections();
   await employees.updateOne({ _id: id }, { $set: { active } });
+  await employeeRecords.insertOne({ _id: `r${Date.now().toString(36)}${randomBytes(3).toString("hex")}`, employee: id, kind: "status", date: bangkokDate(), text: active ? "กลับมาทำงาน" : "ลาออก / พ้นสภาพ", by: user.id, createdAt: new Date().toISOString() });
   await audit("employee.active", id, active ? "กลับมาทำงาน" : "ลาออก");
   revalidatePath("/", "layout");
 }
@@ -176,5 +188,26 @@ export async function uploadEmployeePhoto(prev: EmployeeFormState, formData: For
   if (e.photo) await deleteFile(e.photo.key).catch((error) => console.error("delete old photo failed", error));
   await audit("employee.photo", id);
   revalidatePath("/", "layout");
+  return { error: "", saved: Date.now() };
+}
+
+/** HR adds a history entry (appraisal, warning, note) to an employee. */
+export async function addEmployeeRecord(prev: EmployeeFormState, formData: FormData): Promise<EmployeeFormState> {
+  const user = await requireUser(MANAGERS);
+  const fail = (error: string): EmployeeFormState => ({ error, saved: prev.saved });
+  const id = text(formData, "id");
+  const kind = text(formData, "kind");
+  const date = text(formData, "date");
+  const body = text(formData, "text").slice(0, 1000);
+  const score = Number(text(formData, "score") || 0);
+  if (!isRecordKind(kind) || kind === "salary" || kind === "status") return fail("ประเภทไม่ถูกต้อง");
+  if (!isDate(date)) return fail("กรุณาเลือกวันที่");
+  if (body.length < 2) return fail("กรุณาระบุรายละเอียด");
+  if (kind === "appraisal" && !(Number.isInteger(score) && score >= 1 && score <= 5)) return fail("คะแนนประเมินต้องเป็น 1-5");
+  const { employees, employeeRecords } = await collections();
+  if (!(await employees.findOne({ _id: id }, { projection: { _id: 1 } }))) return fail("ไม่พบพนักงาน");
+  await employeeRecords.insertOne({ _id: `r${Date.now().toString(36)}${randomBytes(3).toString("hex")}`, employee: id, kind, date, text: body, ...(kind === "appraisal" ? { score } : {}), by: user.id, createdAt: new Date().toISOString() });
+  await audit("employee.record", id, kind);
+  revalidatePath(`/employees/${id}`);
   return { error: "", saved: Date.now() };
 }

@@ -2,6 +2,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/attendance/StatusBadge";
 import { EmployeeDocuments } from "@/components/employees/EmployeeDocuments";
+import { EmployeeRecords } from "@/components/employees/EmployeeRecords";
 import { PhotoUpload } from "@/components/employees/PhotoUpload";
 import { ResetPasswordDialog } from "@/components/employees/ResetPasswordDialog";
 import { ToggleActiveButton } from "@/components/employees/ToggleActiveButton";
@@ -13,8 +14,9 @@ import { Card } from "@/components/ui/Card";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
 import { requireUser } from "@/lib/auth";
+import { collections } from "@/lib/db";
 import { LEAVE_TYPES, canManage } from "@/lib/config";
-import { baht, DAY_NAMES, tenure } from "@/lib/format";
+import { bangkokDate, baht, DAY_NAMES, tenure } from "@/lib/format";
 import { leaveBalance, getLeaveQuota } from "@/lib/leave-quota";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
 import { formatIdCard } from "@/lib/thai-id";
@@ -28,6 +30,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
   const { employee: e, branch, history, hasPassword } = profile;
   const [usage, quota] = await Promise.all([getLeaveUsage(e._id), getLeaveQuota()]);
   const isHr = canManage(user.role);
+  const records = isHr ? await (await collections()).employeeRecords.find({ employee: e._id }).sort({ date: -1, createdAt: -1 }).limit(50).toArray() : [];
 
   const idCard = formatIdCard(e.idCard);
   const bank = e.bankAccount ? <BankLabel name={e.bankName} account={e.bankAccount} /> : "–";
@@ -61,10 +64,16 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             { label: "เลขบัตรประชาชน", value: idCard },
           ]} />
         </Card>
+        {isHr && (
+          <Card title="ผู้ติดต่อฉุกเฉิน">
+            <DescriptionList items={[{ label: "ชื่อ", value: e.emergencyName }, { label: "ความสัมพันธ์", value: e.emergencyRelation }, { label: "เบอร์โทร", value: e.emergencyPhone }]} />
+          </Card>
+        )}
         <Card title="ข้อมูลการทำงาน">
           <DescriptionList items={[
             { label: "รหัสพนักงาน", value: e.code },
             { label: "ตำแหน่ง", value: e.position },
+            { label: "แผนก", value: e.department },
             { label: "สาขา", value: branch?.name },
             { label: "วันเริ่มงาน", value: e.startDate },
             { label: "อายุงาน", value: tenure(e.startDate) },
@@ -103,6 +112,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         </Card>
       </div>
 
+      {isHr && <div style={{ marginTop: 16 }}><EmployeeRecords employeeId={e._id} today={bangkokDate()} records={records.map((r) => ({ id: r._id, kind: r.kind, date: r.date, text: r.text, score: r.score }))} /></div>}
       {isHr && <div style={{ marginTop: 16 }}><EmployeeDocuments employeeId={e._id} documents={e.documents ?? []} canEdit /></div>}
 
       <h2 className={s.section}>การลงเวลา 14 วันล่าสุด</h2>

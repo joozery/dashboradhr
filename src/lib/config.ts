@@ -43,6 +43,10 @@ export const bankBrand = (name?: string) => {
 /** Kinds of HR documents attached to an employee. */
 export const EMPLOYEE_DOC_KINDS = { contract: "สัญญาจ้าง", idcopy: "สำเนาบัตรประชาชน/ทะเบียนบ้าน", certificate: "วุฒิการศึกษา/ใบรับรอง", other: "อื่นๆ" } as const;
 
+export const RECORD_KINDS = { appraisal: "ประเมินผลงาน", warning: "ใบเตือน", salary: "ปรับเงินเดือน", status: "สถานะ", note: "บันทึกทั่วไป" } as const;
+export type RecordKind = keyof typeof RECORD_KINDS;
+export const isRecordKind = (v: unknown): v is RecordKind => typeof v === "string" && v in RECORD_KINDS;
+
 export const TASK_STATUS = { todo: "รอเริ่ม", doing: "กำลังทำ", submitted: "รอตรวจ", done: "เสร็จแล้ว" } as const;
 export type TaskStatus = keyof typeof TASK_STATUS;
 export const TASK_PRIORITY = { low: "ต่ำ", normal: "ปกติ", high: "สูง", urgent: "ด่วน" } as const;

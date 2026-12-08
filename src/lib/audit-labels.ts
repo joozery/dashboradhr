@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = {
   "leave.decide": "อนุมัติ/ไม่อนุมัติใบลา",
   "request.create": "บันทึกคำขอแทนพนักงาน",
   "request.decide": "อนุมัติ/ไม่อนุมัติคำขอ",
+  "employee.record": "บันทึกประวัติพนักงาน",
   "task.create": "มอบหมายงาน",
   "task.review": "ตรวจงาน (อนุมัติ/ส่งกลับ)",
   "task.delete": "ลบงาน",

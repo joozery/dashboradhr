@@ -16,7 +16,7 @@ const initial: EmployeeFormState = { error: "", saved: 0 };
 
 export type EmployeeFormValues = {
   id: string; code: string; prefix: string; firstName: string; lastName: string; nickname: string; phone: string; idCard: string;
-  position: string; branchId: string; startDate: string; dayOff: number; salary: number; positionAllowance: number; bankName: string; bankAccount: string;
+  department: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string; position: string; branchId: string; startDate: string; dayOff: number; salary: number; positionAllowance: number; bankName: string; bankAccount: string;
 };
 
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
@@ -57,9 +57,17 @@ export function EmployeeForm({ branches, values, successHref, cancelHref }: { br
       <fieldset className={s.group}>
         <legend>ข้อมูลการทำงาน</legend>
         <Field label="ตำแหน่ง"><Input name="position" defaultValue={v?.position ?? "พนักงานขาย"} maxLength={60} required /></Field>
+        <Field label="แผนก"><Input name="department" defaultValue={v?.department} maxLength={60} /></Field>
         <Field label="สาขา"><Select name="branchId" defaultValue={v?.branchId}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label="วันเริ่มงาน"><Input type="date" name="startDate" defaultValue={v?.startDate} required /></Field>
         <Field label="วันหยุดประจำสัปดาห์"><Select name="dayOff" defaultValue={v?.dayOff ?? 0}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
+      </fieldset>
+
+      <fieldset className={s.group}>
+        <legend>ผู้ติดต่อฉุกเฉิน</legend>
+        <Field label="ชื่อ-นามสกุล"><Input name="emergencyName" defaultValue={v?.emergencyName} maxLength={80} /></Field>
+        <Field label="ความสัมพันธ์"><Input name="emergencyRelation" defaultValue={v?.emergencyRelation} maxLength={40} /></Field>
+        <Field label="เบอร์โทร"><Input name="emergencyPhone" defaultValue={v?.emergencyPhone} inputMode="tel" maxLength={30} /></Field>
       </fieldset>
 
       <fieldset className={s.group}>
