@@ -59,6 +59,6 @@ export async function saveDocumentSettings(prev: FormState, formData: FormData):
   await settings.updateOne({ _id: "documents" }, { $set: doc }, { upsert: true });
   for (const t of [logo.trash, sig.trash]) if (t) await deleteFile(t.key).catch(() => undefined);
   await audit("settings.documents", undefined, "หัวกระดาษ / ลายเซ็น / ข้อความเอกสาร");
-  revalidatePath("/settings");
+  revalidatePath("/documents");
   return { error: "", saved: Date.now() };
 }

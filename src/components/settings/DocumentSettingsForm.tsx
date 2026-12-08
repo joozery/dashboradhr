@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { saveDocumentSettings, type FormState } from "@/app/(app)/settings/documents-actions";
+import { saveDocumentSettings, type FormState } from "@/app/(app)/documents/actions";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import type { CertText, DocSettings } from "@/lib/doc-settings";
@@ -45,7 +45,7 @@ export function DocumentSettingsForm({ docs, canEdit }: { docs: DocSettings; can
   const [signerTitle, setSignerTitle] = useState(docs.signer.title);
   const [v] = useState(() => Date.now()); // cache-bust the previews after a save (the page remounts this form)
   return (
-    <form {...formProps} className={`${f.form} ${hf.form}`} style={{ maxWidth: 760, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+    <form {...formProps} className={`${f.form} ${hf.form}`} style={{ maxWidth: 960, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
       <h3 style={{ ...h3, borderTop: 0, paddingTop: 0, marginTop: 0 }}>หัวกระดาษ</h3>
       <Field label="ชื่อบริษัท" className={f.full}><Input name="companyName" defaultValue={docs.company.name} disabled={!canEdit} maxLength={160} required /></Field>
       <Field label="ที่อยู่" className={f.full}><Input name="companyAddress" defaultValue={docs.company.address} disabled={!canEdit} maxLength={400} /></Field>
