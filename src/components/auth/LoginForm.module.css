@@ -1,8 +1,20 @@
-.form { display: grid; gap: 22px; width: min(100%, 440px); }
-.title { font-size: 36px; font-weight: 700; line-height: 1.2; }
-.form p:not(.error) { margin-top: 6px; font-size: 17px; }
-.form label { gap: 8px; }
-.form label > span { font-size: 16px; }
-.form input { height: 52px; padding: 0 14px; font-size: 17px; }
-.form > button { min-height: 54px; font-size: 18px; font-weight: 700; }
-.error { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-bg); color: var(--danger); font-size: 14px; }
+.card { display: grid; gap: 28px; width: min(100%, 520px); }
+.head { display: grid; gap: 10px; }
+.title { font-size: 40px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.sub { font-size: 18px; color: var(--muted); }
+.field { display: grid; gap: 10px; }
+.label { font-size: 18px; font-weight: 600; color: var(--text); }
+.box { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px; border: 1.5px solid var(--border-strong); border-radius: 16px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.box:focus-within { border-color: var(--border-strong); box-shadow: none; }
+.icon { display: grid; place-items: center; color: var(--subtle); }
+.box input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; font-size: 20px; box-shadow: none; }
+.box input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--surface) inset; -webkit-text-fill-color: var(--text); }
+.box input::placeholder { color: var(--subtle); }
+.eye { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.eye:hover { background: var(--bg); color: var(--ink); }
+.submit { height: 64px; margin-top: 4px; border: 0; border-radius: 16px; background: var(--brand); color: var(--ink); font-size: 20px; font-weight: 800; cursor: pointer; transition: background .15s, transform .05s; }
+.submit:hover:not(:disabled) { background: var(--brand-strong); }
+.submit:active:not(:disabled) { transform: translateY(1px); }
+.submit:disabled { opacity: .65; cursor: progress; }
+.error { padding: 14px 16px; border-radius: 12px; background: var(--danger-bg); color: var(--danger); font-size: 16px; }
+@media (max-width: 520px) { .title { font-size: 32px; } }
