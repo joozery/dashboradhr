@@ -1,6 +1,6 @@
 import "server-only";
-import { type LeaveStatus, type LeaveType, type RequestKind } from "./config";
-import { collections, EMPLOYEE_SAFE, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
+import { type TaskStatus, type LeaveStatus, type LeaveType, type RequestKind } from "./config";
+import { collections, EMPLOYEE_SAFE, type TaskDoc, type DailyReportDoc, type BranchDoc, type EmployeeDoc, type LeaveDoc, type PayrollAdjustmentDoc, type RequestDoc } from "./db";
 import { addDays, bangkokDate, bangkokTime, weekday } from "./format";
 import { getHolidaySet } from "./holidays";
 import { getLeaveQuota, leaveBalance } from "./leave-quota";
@@ -351,4 +351,66 @@ export async function getLeaveAlerts(): Promise<LeaveAlert[]> {
     }
   }
   return alerts.sort((a, b) => Number(b.out) - Number(a.out) || a.remaining - b.remaining);
+}
+
+export type AttendanceReportRow = { employee: EmployeeDoc; branch?: BranchDoc; worked: number; onTime: number; late: number; lateMinutes: number; absent: number; leave: number; workedMinutes: number };
+
+/** Per-employee attendance totals for a month (days up to today only), using the same status rules as the daily view. */
+export async function getMonthlyAttendanceReport(ym: string): Promise<AttendanceReportRow[]> {
+  const { employees, punches, leaves, branches } = await collections();
+  const first = `${ym}-01`;
+  const last = addDays(`${ym}-${String(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()).padStart(2, "0")}`, 0);
+  const today = bangkokDate();
+  const end = last < today ? last : today;
+  const [staff, branchList, punchRows, leaveRows, holidaySet, work] = await Promise.all([
+    employees.find({ active: true, startDate: { $lte: last } }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
+    branches.find().toArray(),
+    punches.find({ date: { $gte: first, $lte: last } }).toArray(),
+    leaves.find({ status: "approved", startDate: { $lte: last }, endDate: { $gte: first } }).toArray(),
+    getHolidaySet(first, last),
+    getWorkSettings(),
+  ]);
+  const punchOf = new Map(punchRows.map((p) => [`${p.employee}|${p.date}`, p]));
+  return staff.map((employee) => {
+    const row: AttendanceReportRow = { employee, branch: branchList.find((b) => b._id === employee.branchId), worked: 0, onTime: 0, late: 0, lateMinutes: 0, absent: 0, leave: 0, workedMinutes: 0 };
+    for (let d = employee.startDate > first ? employee.startDate : first; d <= end; d = addDays(d, 1)) {
+      const p = punchOf.get(`${employee._id}|${d}`);
+      const onLeave = leaveRows.some((l) => l.employee === employee._id && l.startDate <= d && l.endDate >= d);
+      const st = statusFor(employee.dayOff, d, p?.checkIn, onLeave, holidaySet.has(d), work.shiftStart);
+      if (st === "on-time") { row.onTime++; row.worked++; } else if (st === "late") { row.late++; row.worked++; row.lateMinutes += Math.max(0, minutesOf(bangkokTime(p!.checkIn)) - minutesOf(work.shiftStart)); }
+      else if (st === "leave") row.leave++; else if (st === "missing" && d < today) row.absent++;
+      if (p?.checkOut) row.workedMinutes += Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000));
+    }
+    return row;
+  });
+}
+
+export type TaskRow = { task: TaskDoc; employee?: EmployeeDoc; overdue: boolean };
+
+export async function getTasks(filter: { status?: TaskStatus; employee?: string }) {
+  const { tasks, employees } = await collections();
+  const emps = await employees.find({}, { projection: EMPLOYEE_SAFE }).toArray();
+  const byId = new Map(emps.map((e) => [e._id, e]));
+  const today = bangkokDate();
+  const all = await tasks.find({}).sort({ createdAt: -1 }).limit(500).toArray();
+  const counts = { all: all.length, todo: 0, doing: 0, submitted: 0, done: 0, overdue: 0 };
+  for (const t of all) { counts[t.status]++; if (t.status !== "done" && t.dueDate < today) counts.overdue++; }
+  const rows = all
+    .filter((t) => (!filter.status || t.status === filter.status) && (!filter.employee || t.employee === filter.employee))
+    .map((task): TaskRow => ({ task, employee: byId.get(task.employee), overdue: task.status !== "done" && task.dueDate < today }));
+  return { rows, counts, employees: emps.filter((e) => e.active) };
+}
+
+export async function getPendingTaskCount() {
+  const { tasks } = await collections();
+  return tasks.countDocuments({ status: "submitted" });
+}
+
+export type ReportRow = { report: DailyReportDoc; employee?: EmployeeDoc };
+export async function getRecentReports(limit = 30): Promise<ReportRow[]> {
+  const { dailyReports, employees } = await collections();
+  const rows = await dailyReports.find({}).sort({ date: -1, updatedAt: -1 }).limit(limit).toArray();
+  const emps = await employees.find({ _id: { $in: [...new Set(rows.map((r) => r.employee))] } }, { projection: EMPLOYEE_SAFE }).toArray();
+  const byId = new Map(emps.map((e) => [e._id, e]));
+  return rows.map((report) => ({ report, employee: byId.get(report.employee) }));
 }

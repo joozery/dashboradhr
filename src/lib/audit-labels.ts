@@ -24,7 +24,13 @@ export const AUDIT_ACTIONS = {
   "leave.decide": "อนุมัติ/ไม่อนุมัติใบลา",
   "request.create": "บันทึกคำขอแทนพนักงาน",
   "request.decide": "อนุมัติ/ไม่อนุมัติคำขอ",
+  "task.create": "มอบหมายงาน",
+  "task.review": "ตรวจงาน (อนุมัติ/ส่งกลับ)",
+  "task.delete": "ลบงาน",
+  "report.file": "เปิดไฟล์แนบรายงานประจำวัน",
   "payroll.adjust": "ปรับรายการเงินเดือน",
+  "payroll.export": "ส่งออกรายงานเงินเดือน",
+  "report.export": "ส่งออกรายงาน",
   "payroll.close": "ปิดงวดเงินเดือน",
   "payroll.reopen": "เปิดงวดเงินเดือนอีกครั้ง",
 } as const;

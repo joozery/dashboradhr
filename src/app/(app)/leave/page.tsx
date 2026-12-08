@@ -1,5 +1,5 @@
 import { CalendarCheck, CalendarClock, CalendarOff, Hourglass } from "lucide-react";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { LeaveFilters } from "@/components/leave/LeaveFilters";
 import { LeaveTable } from "@/components/leave/LeaveTable";
@@ -30,7 +30,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/leave">) {
       <PageHeader
         title="ใบลา"
         description={isHr ? "อนุมัติและติดตามการลาของพนักงานทุกสาขา" : "การลาของพนักงานทุกสาขา · โหมดดูอย่างเดียว"}
-        actions={isHr ? <ButtonLink href="/leave/new" variant="primary"><Plus size={16} />บันทึกใบลา</ButtonLink> : undefined}
+        actions={<><ButtonLink href={`/leave/export?${new URLSearchParams(Object.entries({ status: filter.status, type: filter.type, q }).filter((e): e is [string, string] => Boolean(e[1]))).toString()}`} variant="secondary" external download><Download size={16} />ส่งออก Excel</ButtonLink>{isHr && <ButtonLink href="/leave/new" variant="primary"><Plus size={16} />บันทึกใบลา</ButtonLink>}</>}
       />
       <StatGrid>
         <StatCard icon={Hourglass} tone="warning" label="รออนุมัติ" value={stats.pending} hint="ใบลาที่รอการตัดสินใจ" />

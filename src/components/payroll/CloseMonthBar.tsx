@@ -18,6 +18,7 @@ export function CloseMonthBar({ month, closed, canEdit }: { month: string; close
   return (
     <div className={s.bar}>
       <ButtonLink href={`/payroll/export?month=${month}`} variant="secondary" external download><Download size={16} />ดาวน์โหลด CSV</ButtonLink>
+      <ButtonLink href={`/payroll/export?month=${month}&format=xlsx`} variant="secondary" external download><Download size={16} />ดาวน์โหลด Excel</ButtonLink>
       {canEdit && (closed
         ? <Button variant="ghost" disabled={pending} onClick={() => run(reopenMonth, { title: "เปิดงวดนี้อีกครั้ง?", description: "สลิปที่ปิดไว้จะถูกคำนวณใหม่จากข้อมูลล่าสุด", confirmLabel: "เปิดงวด" }, "เปิดงวดอีกครั้งแล้ว")}><LockOpen size={16} />เปิดงวดอีกครั้ง</Button>
         : <Button disabled={pending} onClick={() => run(closeMonth, { title: "ปิดงวดเงินเดือนนี้?", description: "ตัวเลขทั้งหมดจะถูกบันทึกเป็นสลิปที่แก้ไขไม่ได้ (เปิดงวดอีกครั้งได้ภายหลัง)", confirmLabel: "ปิดงวด" }, "ปิดงวดเงินเดือนแล้ว")}><Lock size={16} />{pending ? "กำลังปิดงวด…" : "ปิดงวด"}</Button>)}

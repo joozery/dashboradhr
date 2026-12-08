@@ -1,4 +1,5 @@
-import { Clock, UserCheck, UserX, Users } from "lucide-react";
+import { Clock, Download, UserCheck, UserX, Users } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
 import { AttendanceFilters } from "@/components/attendance/AttendanceFilters";
 import { AttendanceTable } from "@/components/attendance/AttendanceTable";
 import { AttendanceTrend, TREND_RANGES } from "@/components/attendance/AttendanceTrend";
@@ -49,7 +50,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/atten
 
   return (
     <>
-      <PageHeader title="การลงเวลา" description={`${thaiDate(date)}${date === today ? " · วันนี้" : ""}`} actions={<DateNav date={date} keep={{ q, branch, status, range: range === 7 ? undefined : String(range) }} />} />
+      <PageHeader title="การลงเวลา" description={`${thaiDate(date)}${date === today ? " · วันนี้" : ""}`} actions={<><ButtonLink href={`/attendance/export?month=${date.slice(0, 7)}`} variant="secondary" external download><Download size={16} />ส่งออกรายเดือน (Excel)</ButtonLink><DateNav date={date} keep={{ q, branch, status, range: range === 7 ? undefined : String(range) }} /></>} />
       <StatGrid>
         <StatCard icon={Users} label="ต้องทำงานวันนี้" value={working} hint={`ไม่นับวันหยุด ${summary.dayOff} · ลา ${summary.leave}`} />
         <StatCard icon={UserCheck} tone="success" label="ลงเวลาแล้ว" value={`${checkedIn}/${working}`} hint={working ? `${Math.round((checkedIn / working) * 100)}% ของพนักงานที่ต้องทำงาน` : "ไม่มีผู้ที่ต้องทำงาน"} />

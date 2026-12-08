@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import s from "./Header.module.css";
 
-const SECTIONS: Record<string, string> = { employees: "พนักงาน", attendance: "การลงเวลา", leave: "ใบลา", requests: "คำขอ", payroll: "เงินเดือน", holidays: "วันหยุดบริษัท", audit: "ประวัติการใช้งาน", settings: "ตั้งค่า" };
+const SECTIONS: Record<string, string> = { employees: "พนักงาน", attendance: "การลงเวลา", leave: "ใบลา", requests: "คำขอ", payroll: "เงินเดือน", holidays: "วันหยุดบริษัท", tasks: "งาน", audit: "ประวัติการใช้งาน", settings: "ตั้งค่า" };
 
 export function Breadcrumb() {
   const [section, detail, action] = usePathname().split("/").filter(Boolean);

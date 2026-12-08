@@ -2,6 +2,7 @@ import "server-only";
 import { MongoClient, type Db } from "mongodb";
 import type { Payslip } from "./payroll";
 import { EMPLOYEE_DOC_KINDS } from "./config";
+import type { TaskPriority, TaskStatus } from "./config";
 import type { CertKind, LeaveStatus, LeaveType, RequestKind, Role } from "./config";
 
 export type UserDoc = { _id: string; name: string; role: Role; passwordHash: string };
@@ -9,6 +10,13 @@ export type UserDoc = { _id: string; name: string; role: Role; passwordHash: str
 export type HolidayDoc = { _id: string; name: string };
 /** Company-wide settings, one document per key. _id "leaveQuota" holds yearly leave days per type (0 = unlimited). */
 export type SettingDoc = { _id: string; [field: string]: unknown };
+/** A task HR assigns to one employee. todo → doing → submitted (employee hands in) → done (HR approves) or back to doing (HR returns it with a note). */
+export type TaskDoc = {
+  _id: string; title: string; description: string; employee: string; assignedBy: string; priority: TaskPriority; dueDate: string;
+  status: TaskStatus; submitNote?: string; submittedAt?: string; reviewNote?: string; completedAt?: string; createdAt: string; updatedAt: string;
+};
+/** One end-of-day report per employee per date (_id = `${employee}|${date}`), optionally with one attachment. */
+export type DailyReportDoc = { _id: string; employee: string; date: string; text: string; attachment?: FileRef; createdAt: string; updatedAt: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
 export type FileRef = { key: string; name: string; type: string; size: number }; // object in the S3/R2 bucket, see lib/storage.ts
 export type EmployeeFileDoc = { id: string; kind: keyof typeof EMPLOYEE_DOC_KINDS; title: string; file: FileRef; uploadedAt: string; uploadedBy: string };
@@ -120,6 +128,8 @@ export async function collections() {
     branches: db.collection<BranchDoc>("branches"),
     holidays: db.collection<HolidayDoc>("holidays"),
     settings: db.collection<SettingDoc>("settings"),
+    tasks: db.collection<TaskDoc>("tasks"),
+    dailyReports: db.collection<DailyReportDoc>("dailyReports"),
     employees: db.collection<EmployeeDoc>("employees"),
     punches: db.collection<PunchDoc>("punches"),
     leaves: db.collection<LeaveDoc>("leaves"),
