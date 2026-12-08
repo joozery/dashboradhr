@@ -8,7 +8,7 @@ import f from "@/components/leave/LeaveForm.module.css";
 const initial: FormState = { error: "", saved: 0 };
 
 export function PermissionsForm({ hrSeesSalary }: { hrSeesSalary: boolean }) {
-  const { state, pending, formProps } = useServerForm(saveSalaryVisibility, initial, undefined, "บันทึกสิทธิ์แล้ว");
+  const { state, pending, formProps } = useServerForm(saveSalaryVisibility, initial, undefined, "บันทึกสิทธิ์แล้ว", { title: "เปลี่ยนสิทธิ์การมองเห็นเงินเดือนของ HR?", description: "มีผลทันทีกับผู้ใช้ HR ทุกคน" });
   return (
     <form {...formProps} style={{ display: "grid", gap: 12, maxWidth: 560 }}>
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>

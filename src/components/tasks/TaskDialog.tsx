@@ -18,7 +18,7 @@ const initial: TaskFormState = { error: "", saved: 0 };
 export function TaskDialog({ employees, today }: { employees: { id: string; label: string }[]; today: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(createTask, initial, close, "มอบหมายงานแล้ว");
+  const { state, pending, formProps } = useServerForm(createTask, initial, close, "มอบหมายงานแล้ว", (d) => ({ title: `มอบหมายงาน "${String(d.get("title") ?? "").trim()}"?`, description: "พนักงานจะได้รับแจ้งเตือนในแอป" }));
   return (
     <>
       <Button onClick={() => setOpen(true)}><Plus size={16} />มอบหมายงาน</Button>

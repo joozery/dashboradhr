@@ -16,7 +16,7 @@ const initial: AnnounceState = { error: "", saved: 0 };
 export function AnnouncementDialog() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(createAnnouncement, initial, close, "ประกาศข่าวสารแล้ว");
+  const { state, pending, formProps } = useServerForm(createAnnouncement, initial, close, "ประกาศข่าวสารแล้ว", { title: "ประกาศข่าวสารถึงพนักงานทุกคน?", description: "ข่าวจะแสดงในแอปและส่งแจ้งเตือนถึงพนักงานทุกคนทันที" });
   return (
     <>
       <Button onClick={() => setOpen(true)}><Plus size={16} />ประกาศข่าวสาร</Button>

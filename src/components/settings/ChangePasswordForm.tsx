@@ -12,7 +12,7 @@ import s from "./ChangePasswordForm.module.css";
 const initial: FormState = { error: "", saved: 0 };
 
 export function ChangePasswordForm() {
-  const { state, pending, formProps } = useServerForm(changeOwnPassword, initial, undefined, "เปลี่ยนรหัสผ่านแล้ว");
+  const { state, pending, formProps } = useServerForm(changeOwnPassword, initial, undefined, "เปลี่ยนรหัสผ่านแล้ว", { title: "เปลี่ยนรหัสผ่าน?", description: "อุปกรณ์อื่นที่ล็อกอินบัญชีนี้อยู่จะถูกออกจากระบบ" });
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   useEffect(() => { if (state.saved) { setNext(""); setConfirm(""); } }, [state.saved]);

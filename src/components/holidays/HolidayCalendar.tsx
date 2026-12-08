@@ -33,7 +33,7 @@ function weeks(ym: string) {
 type Target = { date: string; holiday?: HolidayRow };
 
 function Editor({ target, onDone }: { target: Target; onDone: () => void }) {
-  const { state, pending, formProps } = useServerForm(saveHoliday, initial, onDone, target.holiday ? "แก้ไขวันหยุดแล้ว" : "เพิ่มวันหยุดแล้ว");
+  const { state, pending, formProps } = useServerForm(saveHoliday, initial, onDone, target.holiday ? "แก้ไขวันหยุดแล้ว" : "เพิ่มวันหยุดแล้ว", (d) => ({ title: target.holiday ? `บันทึกการแก้ไขวันหยุด "${String(d.get("name") ?? "").trim()}"?` : `เพิ่มวันหยุด "${String(d.get("name") ?? "").trim()}"?`, description: "ปฏิทินของพนักงานทุกคนจะเปลี่ยนตาม และไม่นับเป็นวันขาดงาน" }));
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
   const confirm = useConfirm();

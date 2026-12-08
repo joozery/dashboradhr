@@ -14,7 +14,7 @@ const initial: AdjustState = { error: "", saved: 0 };
 export function AdjustDialog({ row, month }: { row: PayrollRow; month: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(saveAdjustment, initial, close);
+  const { state, pending, formProps } = useServerForm(saveAdjustment, initial, close, undefined, { title: `บันทึกการปรับปรุงรายการของ ${row.name}?`, description: "ยอดสุทธิในสลิปของงวดนี้จะถูกคำนวณใหม่" });
 
   const a = row.adjustment;
   return (

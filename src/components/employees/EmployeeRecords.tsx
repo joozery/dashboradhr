@@ -20,7 +20,7 @@ export type RecordItem = { id: string; kind: RecordKind; date: string; text: str
 export function EmployeeRecords({ employeeId, today, records }: { employeeId: string; today: string; records: RecordItem[] }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(addEmployeeRecord, initial, close, "บันทึกประวัติแล้ว");
+  const { state, pending, formProps } = useServerForm(addEmployeeRecord, initial, close, "บันทึกประวัติแล้ว", { title: "บันทึกประวัติพนักงาน?", description: "ประวัติถูกเก็บถาวรและเห็นเฉพาะ HR กับผู้บริหาร" });
   const [kind, setKind] = useState("appraisal");
   return (
     <Card title="ประวัติพนักงาน" description="ประเมินผลงาน ใบเตือน ปรับเงินเดือน/ตำแหน่ง และการเปลี่ยนสถานะ (เห็นเฉพาะ HR)">

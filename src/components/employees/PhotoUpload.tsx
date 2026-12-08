@@ -3,19 +3,21 @@
 import { Camera } from "lucide-react";
 import { useRef, useTransition } from "react";
 import { uploadEmployeePhoto } from "@/app/(app)/employees/actions";
-import { useToast } from "@/components/feedback/FeedbackProvider";
+import { useConfirm, useToast } from "@/components/feedback/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
 
 export function PhotoUpload({ employeeId }: { employeeId: string }) {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const confirm = useConfirm();
   const [pending, start] = useTransition();
   return (
     <>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => {
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async (e) => {
         const file = e.target.files?.[0];
         e.target.value = "";
         if (!file) return;
+        if (!(await confirm({ title: "เปลี่ยนรูปโปรไฟล์พนักงาน?", description: `ใช้ไฟล์ "${file.name}" แทนรูปเดิม`, confirmLabel: "เปลี่ยนรูป" }))) return;
         const data = new FormData();
         data.set("id", employeeId);
         data.set("file", file);

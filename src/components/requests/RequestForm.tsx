@@ -14,7 +14,7 @@ const initial: CreateRequestState = { error: "", saved: 0 };
 
 export function RequestForm({ employees, successHref, cancelHref }: { employees: { id: string; label: string }[]; successHref: string; cancelHref: string }) {
   const router = useRouter();
-  const { state, pending, formProps } = useServerForm(createRequest, initial, () => router.push(successHref));
+  const { state, pending, formProps } = useServerForm(createRequest, initial, () => router.push(successHref), undefined, { title: "บันทึกคำขอแทนพนักงาน?", description: "คำขอจะเข้าสู่รายการรออนุมัติ" });
   const [kind, setKind] = useState<RequestKind>("advance");
 
   return (

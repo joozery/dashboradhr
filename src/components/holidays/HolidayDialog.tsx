@@ -17,7 +17,7 @@ export type HolidayRow = { date: string; name: string };
 export function HolidayDialog({ holiday, defaultYear }: { holiday?: HolidayRow; defaultYear?: number }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(saveHoliday, initial, close, holiday ? "แก้ไขวันหยุดแล้ว" : "เพิ่มวันหยุดแล้ว");
+  const { state, pending, formProps } = useServerForm(saveHoliday, initial, close, holiday ? "แก้ไขวันหยุดแล้ว" : "เพิ่มวันหยุดแล้ว", (d) => ({ title: holiday ? `บันทึกการแก้ไขวันหยุด "${String(d.get("name") ?? "").trim()}"?` : `เพิ่มวันหยุด "${String(d.get("name") ?? "").trim()}"?`, description: "ปฏิทินของพนักงานทุกคนจะเปลี่ยนตาม และไม่นับเป็นวันขาดงาน" }));
   return (
     <>
       {holiday ? <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>แก้ไข</Button> : <Button onClick={() => setOpen(true)}><Plus size={16} />เพิ่มวันหยุด</Button>}

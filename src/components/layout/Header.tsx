@@ -1,11 +1,11 @@
-import { CalendarDays, LogOut } from "lucide-react";
-import { logout } from "@/app/login/actions";
+import { CalendarDays } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import type { CurrentUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/config";
 import { bangkokDate, thaiDate } from "@/lib/format";
 import { Breadcrumb } from "./Breadcrumb";
+import { LogoutButton } from "./LogoutButton";
 import { SidebarToggle } from "./SidebarToggle";
 import s from "./Header.module.css";
 
@@ -23,9 +23,7 @@ export function Header({ user }: { user: CurrentUser }) {
           <Avatar name={user.name} size="sm" />
           <span className={s.userName}>{user.name}</span>
         </div>
-        <form action={logout}>
-          <button className={s.logout} aria-label="ออกจากระบบ" title="ออกจากระบบ"><LogOut size={18} /></button>
-        </form>
+        <LogoutButton />
       </div>
     </header>
   );

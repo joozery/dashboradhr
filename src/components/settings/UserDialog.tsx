@@ -17,7 +17,7 @@ export type UserRow = { id: string; name: string; role: Role; isSelf: boolean };
 export function UserDialog({ user }: { user?: UserRow }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(user ? updateUser : createUser, initial, close);
+  const { state, pending, formProps } = useServerForm(user ? updateUser : createUser, initial, close, undefined, (d) => ({ title: user ? `บันทึกการแก้ไขผู้ใช้ "${user.id}"?` : `เพิ่มผู้ใช้ "${String(d.get("username") ?? "").trim()}"?`, description: user && String(d.get("password") ?? "") ? "รหัสผ่านใหม่จะมีผลทันที และผู้ใช้นี้จะถูกออกจากระบบในอุปกรณ์อื่น" : user ? undefined : "ผู้ใช้นี้จะเข้าสู่ระบบ dashboard ได้ทันที" }));
 
   return (
     <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/feedback/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
@@ -11,6 +12,7 @@ export type DecideAction = (id: string, decision: "approved" | "rejected", note:
 
 export function DecisionActions({ id, decide, rejectTitle = "ไม่อนุมัติ" }: { id: string; decide: DecideAction; rejectTitle?: string }) {
   const [pending, start] = useTransition();
+  const confirm = useConfirm();
   const [rejecting, setRejecting] = useState(false);
   const [error, setError] = useState("");
 
@@ -23,7 +25,7 @@ export function DecisionActions({ id, decide, rejectTitle = "ไม่อนุ�
 
   return (
     <div className={s.actions}>
-      <Button size="sm" disabled={pending} onClick={() => run("approved")}>อนุมัติ</Button>
+      <Button size="sm" disabled={pending} onClick={async () => { if (await confirm({ title: "อนุมัติรายการนี้?", description: "พนักงานจะได้รับแจ้งผลทันที และตัดสินใหม่ไม่ได้", confirmLabel: "อนุมัติ" })) run("approved"); }}>อนุมัติ</Button>
       <Button size="sm" variant="danger" disabled={pending} onClick={() => { setError(""); setRejecting(true); }}>ไม่อนุมัติ</Button>
       {error && !rejecting && <span className={s.error} role="alert">{error}</span>}
       <Modal open={rejecting} onClose={() => setRejecting(false)} title={rejectTitle}>

@@ -15,7 +15,7 @@ export type BranchRow = { id: string; name: string; commissionPercent: number; s
 export function BranchDialog({ branch }: { branch?: BranchRow }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(saveBranch, initial, close);
+  const { state, pending, formProps } = useServerForm(saveBranch, initial, close, undefined, (d) => ({ title: branch ? `บันทึกการแก้ไขสาขา "${String(d.get("name") ?? "").trim()}"?` : `เพิ่มสาขา "${String(d.get("name") ?? "").trim()}"?`, description: branch ? "อัตราค่าคอมมิชชันใหม่จะใช้กับการคำนวณเงินเดือนที่ยังไม่ปิดงวด" : undefined }));
   return (
     <>
       {branch ? <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>แก้ไข</Button> : <Button onClick={() => setOpen(true)}><Plus size={16} />เพิ่มสาขา</Button>}

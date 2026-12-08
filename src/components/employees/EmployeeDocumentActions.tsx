@@ -17,7 +17,7 @@ const initial: EmployeeFormState = { error: "", saved: 0 };
 export function UploadDocumentDialog({ employeeId }: { employeeId: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { state, pending, formProps } = useServerForm(uploadEmployeeDocument, initial, close, "อัปโหลดเอกสารแล้ว");
+  const { state, pending, formProps } = useServerForm(uploadEmployeeDocument, initial, close, "อัปโหลดเอกสารแล้ว", { title: "อัปโหลดเอกสารนี้?", description: "ไฟล์จะถูกเก็บในระบบและเห็นเฉพาะ HR กับผู้บริหาร" });
   return (
     <>
       <Button onClick={() => setOpen(true)}><Plus size={16} />เพิ่มเอกสาร</Button>

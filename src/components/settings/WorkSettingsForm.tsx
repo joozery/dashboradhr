@@ -11,7 +11,7 @@ import hf from "@/components/holidays/HolidayForm.module.css";
 const initial: FormState = { error: "", saved: 0 };
 
 export function WorkSettingsForm({ work, canEdit }: { work: WorkSettings; canEdit: boolean }) {
-  const { state, pending, formProps } = useServerForm(saveWorkSettings, initial, undefined, "บันทึกเวลาทำงานแล้ว");
+  const { state, pending, formProps } = useServerForm(saveWorkSettings, initial, undefined, "บันทึกเวลาทำงานแล้ว", { title: "บันทึกการตั้งค่าเวลาทำงาน?", description: "มีผลกับพนักงานทุกคนทันที (การนับมาสายและเกณฑ์แจ้งเตือน)" });
   return (
     <form {...formProps} className={`${f.form} ${hf.form}`} style={{ maxWidth: 560 }}>
       <Field label="เวลาเข้างาน (เข้าหลังเวลานี้นับว่าสาย)"><Input type="time" name="shiftStart" defaultValue={work.shiftStart} disabled={!canEdit} required /></Field>

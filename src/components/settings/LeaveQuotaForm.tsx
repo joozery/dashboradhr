@@ -11,7 +11,7 @@ import hf from "@/components/holidays/HolidayForm.module.css";
 const initial: FormState = { error: "", saved: 0 };
 
 export function LeaveQuotaForm({ quota, canEdit }: { quota: Record<string, number>; canEdit: boolean }) {
-  const { state, pending, formProps } = useServerForm(saveLeaveQuota, initial, undefined, "บันทึกสิทธิ์วันลาแล้ว");
+  const { state, pending, formProps } = useServerForm(saveLeaveQuota, initial, undefined, "บันทึกสิทธิ์วันลาแล้ว", { title: "บันทึกสิทธิ์วันลา?", description: "มีผลกับพนักงานทุกคน และใช้ตรวจสอบใบลาที่บันทึกหรืออนุมัติต่อจากนี้" });
   return (
     <form {...formProps} className={`${f.form} ${hf.form}`} style={{ maxWidth: 560 }}>
       {Object.entries(LEAVE_TYPES).map(([key, label]) => (

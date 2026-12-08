@@ -3,7 +3,7 @@
 import { Sparkles } from "lucide-react";
 import { useTransition } from "react";
 import { generateAiReport } from "@/app/(app)/ai/actions";
-import { useToast } from "@/components/feedback/FeedbackProvider";
+import { useConfirm, useToast } from "@/components/feedback/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -11,10 +11,11 @@ export function AiReportCard({ title, description, kind, reportKey, month, text,
   title: string; description: string; kind: "perf" | "payroll"; reportKey: string; month: string; text?: string; meta?: string; configured: boolean;
 }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [pending, start] = useTransition();
   return (
     <Card title={title} description={description} action={
-      <Button variant="secondary" size="sm" disabled={pending || !configured} onClick={() => start(async () => { toast.fromResult(await generateAiReport(kind, reportKey, month), "สร้างรายงานแล้ว"); })}>
+      <Button variant="secondary" size="sm" disabled={pending || !configured} onClick={async () => { if (!(await confirm({ title: text ? "สร้างรายงานใหม่ด้วย AI?" : "สร้างรายงานด้วย AI?", description: "ใช้โควตาการเรียก AI ของเดือนนี้ และข้อมูลสรุปจะถูกส่งไปยังผู้ให้บริการ AI ที่ตั้งค่าไว้", confirmLabel: "สร้างรายงาน" }))) return; start(async () => { toast.fromResult(await generateAiReport(kind, reportKey, month), "สร้างรายงานแล้ว"); }); }}>
         <Sparkles size={14} />{pending ? "AI กำลังวิเคราะห์…" : text ? "สร้างใหม่" : "สร้างด้วย AI"}
       </Button>
     }>

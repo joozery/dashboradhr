@@ -13,7 +13,7 @@ const initial: CreateLeaveState = { error: "", saved: 0 };
 
 export function LeaveForm({ employees, successHref, cancelHref }: { employees: { id: string; label: string }[]; successHref: string; cancelHref: string }) {
   const router = useRouter();
-  const { state, pending, formProps } = useServerForm(createLeave, initial, () => router.push(successHref));
+  const { state, pending, formProps } = useServerForm(createLeave, initial, () => router.push(successHref), undefined, (d) => ({ title: d.get("approveNow") ? "บันทึกและอนุมัติใบลาทันที?" : "บันทึกใบลาแทนพนักงาน?", description: d.get("approveNow") ? "วันลาจะถูกหักจากสิทธิ์ของพนักงานทันที" : "ใบลาจะเข้าสู่รายการรออนุมัติ" }));
 
   return (
     <form {...formProps} className={s.form}>

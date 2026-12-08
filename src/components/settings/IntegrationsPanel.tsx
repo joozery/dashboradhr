@@ -41,7 +41,7 @@ function ProviderRow({ p }: { p: Provider }) {
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr auto", gap: 8, alignItems: "end" }}>
         <Field label={p.saved ? "API key ใหม่ (เว้นว่างถ้าไม่เปลี่ยน)" : "API key"}><Input type="password" autoComplete="off" placeholder={p.keyHint} value={key} onChange={(e) => setKey(e.target.value)} /></Field>
         <Field label="โมเดล"><Input value={model} onChange={(e) => setModel(e.target.value)} /></Field>
-        <Button disabled={pending || key.length < 20} onClick={() => run(() => saveAiProvider(p.id, key, model), () => setKey(""))}>{pending ? "กำลังทดสอบ…" : "บันทึกและทดสอบ"}</Button>
+        <Button disabled={pending || key.length < 20} onClick={async () => { if (await confirm({ title: p.saved ? `เปลี่ยน API key ของ ${p.label}?` : `บันทึก API key ของ ${p.label}?`, description: "ระบบจะทดสอบการเชื่อมต่อก่อนบันทึก key จะถูกเข้ารหัสและไม่แสดงให้เห็นอีก", confirmLabel: "บันทึกและทดสอบ" })) run(() => saveAiProvider(p.id, key, model), () => setKey("")); }}>{pending ? "กำลังทดสอบ…" : "บันทึกและทดสอบ"}</Button>
       </div>
       {p.saved && <div><Button variant="ghost" size="sm" disabled={pending} onClick={async () => { if (await confirm({ title: `ลบ API key ของ ${p.label}?`, confirmLabel: "ลบ", tone: "danger" })) run(() => removeAiProvider(p.id)); }}>ลบ API key</Button></div>}
     </div>
@@ -68,7 +68,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 8, alignItems: "end", paddingTop: 12, borderTop: "1px solid var(--border)" }}>
             <Field label="ผู้ให้บริการที่ใช้งาน"><Select value={active} onChange={(e) => setActive(e.target.value)}>{configured.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></Field>
             <Field label={`โควตาต่อเดือน (ครั้ง, 0 = ไม่จำกัด) · ใช้ไปแล้ว ${view.used}`}><Input type="number" min={0} value={limit} onChange={(e) => setLimit(e.target.value)} /></Field>
-            <Button variant="secondary" disabled={pending} onClick={() => run(() => setAiOptions(active || configured[0].id, Number(limit)))}>บันทึก</Button>
+            <Button variant="secondary" disabled={pending} onClick={async () => { if (await confirm({ title: "บันทึกการตั้งค่า AI?", description: "ผู้ให้บริการที่ใช้งานและเพดานการใช้ต่อเดือนจะมีผลทันที" })) run(() => setAiOptions(active || configured[0].id, Number(limit))); }}>บันทึก</Button>
           </div>
         )}
       </Card>
@@ -85,7 +85,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
         </Field>
         <label style={{ display: "flex", gap: 8, margin: "8px 0", fontSize: 14 }}><input type="checkbox" checked={ap.sandbox} onChange={(e) => setAp({ ...ap, sandbox: e.target.checked })} /> โหมดทดสอบ (Sandbox) — ใช้กับแอปที่ติดตั้งจาก Xcode</label>
         <div style={{ display: "flex", gap: 8 }}>
-          <Button disabled={pending || ap.p8.length < 50} onClick={() => run(() => saveApns(ap.p8, ap.keyId, ap.teamId, ap.bundleId, ap.sandbox), () => setAp({ ...ap, p8: "" }))}>บันทึก</Button>
+          <Button disabled={pending || ap.p8.length < 50} onClick={async () => { if (await confirm({ title: view.apns ? "เปลี่ยนการเชื่อมต่อ Apple Push?" : "บันทึกการเชื่อมต่อ Apple Push?", description: "กุญแจจะถูกเข้ารหัสก่อนเก็บ การแจ้งเตือนบน iPhone จะใช้ค่านี้ทันที" })) run(() => saveApns(ap.p8, ap.keyId, ap.teamId, ap.bundleId, ap.sandbox), () => setAp({ ...ap, p8: "" })); }}>บันทึก</Button>
           {view.apns && <Button variant="ghost" disabled={pending} onClick={async () => { if (await confirm({ title: "ลบการเชื่อมต่อ Apple Push?", confirmLabel: "ลบ", tone: "danger" })) run(() => removeApns()); }}>ลบ</Button>}
         </div>
         <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>ในโปรเจกต์ iOS ต้องเปิด Push Notifications ใน Xcode › Signing &amp; Capabilities ด้วย (ทำครั้งเดียว)</p>
@@ -97,7 +97,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <textarea value={fcm} onChange={(e) => setFcm(e.target.value)} rows={4} spellCheck={false} placeholder='{"type":"service_account", ...}' style={{ width: "100%", fontFamily: "monospace", fontSize: 12, padding: 8, borderRadius: 8, border: "1px solid var(--border)" }} />
         </Field>
         <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <Button disabled={pending || fcm.length < 50} onClick={() => run(() => saveFcm(fcm), () => setFcm(""))}>บันทึก</Button>
+          <Button disabled={pending || fcm.length < 50} onClick={async () => { if (await confirm({ title: view.fcm ? "เปลี่ยนการเชื่อมต่อ Firebase?" : "บันทึกการเชื่อมต่อ Firebase?", description: "ไฟล์ service account จะถูกเข้ารหัสก่อนเก็บ การแจ้งเตือนบน Android จะใช้ค่านี้ทันที" })) run(() => saveFcm(fcm), () => setFcm("")); }}>บันทึก</Button>
           {view.fcm && <Button variant="ghost" disabled={pending} onClick={async () => { if (await confirm({ title: "ลบการเชื่อมต่อ Firebase?", confirmLabel: "ลบ", tone: "danger" })) run(() => removeFcm()); }}>ลบ</Button>}
         </div>
       </Card>

@@ -23,7 +23,7 @@ export type EmployeeFormValues = {
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
 export function EmployeeForm({ branches, values, successHref, cancelHref, hidePay = false }: { branches: { id: string; name: string }[]; values?: EmployeeFormValues; successHref: string; cancelHref: string; hidePay?: boolean }) {
   const router = useRouter();
-  const { state, pending, formProps } = useServerForm(values ? updateEmployee : createEmployee, initial, () => router.push(successHref));
+  const { state, pending, formProps } = useServerForm(values ? updateEmployee : createEmployee, initial, () => router.push(successHref), undefined, (d) => { const who = `${String(d.get("firstName") ?? "").trim()} ${String(d.get("lastName") ?? "").trim()}`; return values ? { title: `บันทึกการแก้ไขข้อมูลของ ${who}?`, description: "การเปลี่ยนเงินเดือนหรือสาขามีผลกับการคำนวณเงินเดือนที่ยังไม่ปิดงวด" } : { title: `เพิ่มพนักงาน ${who}?`, description: "ระบบจะสร้างบัญชีเข้าใช้แอปให้พนักงานตามรหัสผ่านที่ตั้งไว้" }; });
   const passwordRef = useRef<HTMLInputElement>(null);
   const v = values;
 

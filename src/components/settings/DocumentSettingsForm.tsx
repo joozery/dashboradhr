@@ -70,7 +70,7 @@ function ImageField({ title, hint, current, nameFile, nameRemove, onPreview, rem
 export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: DocSettings; canEdit: boolean; assetVersion: string }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const { state, pending, formProps } = useServerForm(saveDocumentSettings, initial, undefined, "บันทึกการตั้งค่าเอกสารแล้ว");
+  const { state, pending, formProps } = useServerForm(saveDocumentSettings, initial, undefined, "บันทึกการตั้งค่าเอกสารแล้ว", { title: "บันทึกการตั้งค่าเอกสาร?", description: "พนักงานจะเห็นหัวกระดาษ ลายเซ็น และข้อความใหม่ทันที รวมถึงสลิปที่ปิดงวดไปแล้ว" });
   const saved = useMemo(() => toV(docs), [docs]);
   const [v, setV] = useState<V>(saved);
   const [tab, setTab] = useState<TabKey>("letterhead");
