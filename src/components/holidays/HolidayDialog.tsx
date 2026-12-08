@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useCallback, useState } from "react";
 import { saveHoliday, type FormState } from "@/app/(app)/settings/actions";
 import { Button } from "@/components/ui/Button";
@@ -23,7 +24,7 @@ export function HolidayDialog({ holiday, defaultYear }: { holiday?: HolidayRow; 
       <Modal open={open} onClose={() => setOpen(false)} title={holiday ? `แก้ไข ${holiday.name}` : "เพิ่มวันหยุดบริษัท"}>
         <form {...formProps} className={`${f.form} ${hf.form}`}>
           {holiday && <input type="hidden" name="id" value={holiday.date} />}
-          <Field label="วันที่" className={f.full}><Input type="date" name="date" defaultValue={holiday?.date ?? (defaultYear ? `${defaultYear}-01-01` : undefined)} required /></Field>
+          <Field label="วันที่" className={f.full}><DatePicker name="date" defaultValue={holiday?.date ?? (defaultYear ? `${defaultYear}-01-01` : undefined)} required /></Field>
           <Field label="ชื่อวันหยุด" className={f.full}><Input name="name" defaultValue={holiday?.name} maxLength={80} placeholder="เช่น วันสงกรานต์" required /></Field>
           <div className={`${f.full} ${f.footer}`}>
             {state.error && <p className={f.error} role="alert">{state.error}</p>}

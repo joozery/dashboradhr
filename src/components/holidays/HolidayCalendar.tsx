@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { deleteHoliday, saveHoliday, type FormState } from "@/app/(app)/settings/actions";
@@ -40,7 +41,7 @@ function Editor({ target, onDone }: { target: Target; onDone: () => void }) {
   return (
     <form {...formProps} className={`${f.form} ${hf.form}`}>
       {h && <input type="hidden" name="id" value={h.date} />}
-      <Field label="วันที่" className={f.full}><Input type="date" name="date" defaultValue={target.date} required /></Field>
+      <Field label="วันที่" className={f.full}><DatePicker name="date" defaultValue={target.date} required /></Field>
       <Field label="ชื่อวันหยุด" className={f.full}><Input name="name" defaultValue={h?.name} maxLength={80} placeholder="เช่น วันสงกรานต์" autoFocus required /></Field>
       <div className={`${f.full} ${s.footer}`}>
         {state.error && <p className={`${f.error} ${s.error}`} role="alert">{state.error}</p>}

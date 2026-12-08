@@ -1,6 +1,7 @@
 "use client";
 
 import { Dices } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { createEmployee, updateEmployee, type EmployeeFormState } from "@/app/(app)/employees/actions";
@@ -61,7 +62,7 @@ export function EmployeeForm({ branches, values, successHref, cancelHref, hidePa
         <Field label="เวลาออกกะ"><Input type="time" name="shiftEnd" defaultValue={v?.shiftEnd} /></Field>
         <Field label="แผนก"><Input name="department" defaultValue={v?.department} maxLength={60} /></Field>
         <Field label="สาขา"><Select name="branchId" defaultValue={v?.branchId}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
-        <Field label="วันเริ่มงาน"><Input type="date" name="startDate" defaultValue={v?.startDate} required /></Field>
+        <Field label="วันเริ่มงาน"><DatePicker name="startDate" defaultValue={v?.startDate} required /></Field>
         <Field label="วันหยุดประจำสัปดาห์"><Select name="dayOff" defaultValue={v?.dayOff ?? 0}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
       </fieldset>
 

@@ -2,7 +2,9 @@
 .group { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
 .arrow { display: grid; place-items: center; width: 40px; height: 40px; color: var(--muted); }
 .arrow:hover { background: #f1f2f5; color: var(--text); }
-.form { position: relative; display: flex; align-items: center; border-inline: 1px solid var(--border); }
+.form { position: relative; display: flex; align-items: center; border-inline: 1px solid var(--border); min-width: 170px; }
+.picker { border: 0; border-radius: 0; font-weight: 600; box-shadow: none !important; }
+.picker:focus-visible, .picker[aria-expanded="true"] { background: var(--brand-soft); }
 .icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
 .input { height: 40px; padding: 0 8px 0 36px; border: 0; background: transparent; font-weight: 600; }
 .input:focus-visible { outline: none; background: var(--brand-soft); }

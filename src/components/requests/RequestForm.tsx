@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { createRequest, type CreateRequestState } from "@/app/(app)/requests/actions";
 import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -37,13 +38,13 @@ export function RequestForm({ employees, successHref, cancelHref }: { employees:
       )}
       {kind === "punch" && (
         <>
-          <Field label="วันที่ต้องการแก้ไข"><Input type="date" name="fixDate" required /></Field>
+          <Field label="วันที่ต้องการแก้ไข"><DatePicker name="fixDate" required /></Field>
           <Field label="เหตุผล"><Input name="note" maxLength={300} placeholder="เช่น ลืมสแกนเข้างาน" /></Field>
           <Field label="เวลาเข้างานที่ถูกต้อง"><Input type="time" name="fixIn" required /></Field>
           <Field label="เวลาออกงานที่ถูกต้อง (ถ้ามี)"><Input type="time" name="fixOut" /></Field>
         </>
       )}
-      {kind === "slip" && <Field label="เดือนของสลิป" className={s.full}><Input type="month" name="month" required /></Field>}
+      {kind === "slip" && <Field label="เดือนของสลิป" className={s.full}><DatePicker mode="month" name="month" required /></Field>}
       {kind === "certificate" && (
         <>
           <Field label="ชนิดหนังสือ"><Select name="certKind">{Object.entries(CERT_KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select></Field>
