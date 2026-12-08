@@ -2,4 +2,5 @@
 .md { width: 36px; height: 36px; }
 .sm { width: 28px; height: 28px; font-size: 13px; }
 .lg { width: 56px; height: 56px; font-size: 22px; }
+.xl { width: 96px; height: 96px; font-size: 38px; }
 .photo { object-fit: cover; }
