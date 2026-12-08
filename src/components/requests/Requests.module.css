@@ -1,23 +1,15 @@
-.list { display: grid; gap: 12px; }
-.card { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(0, 1.4fr) 330px; gap: 20px; align-items: center; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); border-left: 4px solid var(--kind, var(--border)); }
-.card[data-status="pending"] { background: linear-gradient(90deg, #fffdf2, var(--surface) 40%); }
-.person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.person { display: flex; align-items: center; gap: 10px; }
 .name { font-weight: 600; }
 .sub { font-size: 12px; color: var(--muted); }
-.main { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px; background: var(--kind-bg, #f2f4f7); color: var(--kind, var(--muted)); }
-.kind { font-size: 12px; font-weight: 600; color: var(--muted); }
-.title { font-size: 17px; font-weight: 700; line-height: 1.3; }
-.amount { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
-.note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; font-size: 12px; color: var(--muted); }
-.side { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
-.state { display: grid; justify-items: end; gap: 4px; }
-.decision { font-size: 12px; color: var(--muted); max-width: 220px; text-align: right; }
-.paid { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
-.paid[data-ok="true"] { color: var(--success); }
-.paid[data-ok="false"] { color: var(--warning); }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.kindTag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.detail { display: grid; gap: 1px; white-space: normal; max-width: 300px; }
+.amount, .title { font-weight: 700; }
+.note { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.state { display: grid; gap: 2px; justify-items: start; }
+.decision { font-size: 12px; color: var(--muted); }
+.paid { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--warning); font-weight: 600; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; }
+@container (max-width: 640px) { .detail { max-width: none; } .state { justify-items: end; } .actions { flex-wrap: wrap; } }
 
 .proofModal { display: grid; gap: 14px; }
 .proofMeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
