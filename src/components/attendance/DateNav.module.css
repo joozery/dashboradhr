@@ -4,10 +4,10 @@
 .arrow:hover { background: #f1f2f5; color: var(--text); }
 .form { position: relative; display: flex; align-items: center; border-inline: 1px solid var(--border); min-width: 170px; }
 .picker { border: 0; border-radius: 0; font-weight: 600; box-shadow: none !important; }
-.picker:focus-visible, .picker[aria-expanded="true"] { background: var(--brand-soft); }
+.picker:focus-visible, .picker[aria-expanded="true"] { background: #f4f5f7; }
 .icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
 .input { height: 40px; padding: 0 8px 0 36px; border: 0; background: transparent; font-weight: 600; }
-.input:focus-visible { outline: none; background: var(--brand-soft); }
+.input:focus-visible { outline: none; background: #f4f5f7; }
 .go { height: 40px; padding: 0 14px; border: 0; border-left: 1px solid var(--border); background: #fafbfc; font-weight: 600; cursor: pointer; }
-.go:hover { background: var(--brand-soft); }
+.go:hover { background: #f4f5f7; }
 .today { padding: 8px 14px; border-radius: 10px; background: var(--brand); font-weight: 600; font-size: 14px; text-decoration: none; }
