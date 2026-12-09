@@ -1,3 +1,9 @@
+.scopePicker { display: grid; gap: 8px; padding: 16px 18px; margin-bottom: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.scopePicker strong { font-size: 14px; }
+.scopePicker p { margin: 0; color: var(--muted); font-size: 13px; }
+.scopes { display: flex; flex-wrap: wrap; gap: 8px; }
+.scopes a { padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 13px; }
+.scopes a[aria-current="page"] { border-color: var(--brand-strong); background: var(--brand-soft); font-weight: 700; }
 .shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (min-width: 1180px) { .shell { grid-template-columns: minmax(0, 1fr) 440px; } .preview { position: sticky; top: 16px; } }
 

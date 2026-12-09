@@ -1,8 +1,9 @@
 "use client";
 
 import { Building2, FileText, PenLine, ReceiptText, RotateCcw, Upload } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { saveDocumentSettings, type FormState } from "@/app/(app)/documents/actions";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { resetBranchDocumentSettings, saveDocumentSettings, type FormState } from "@/app/(app)/documents/actions";
 import { useConfirm, useToast } from "@/components/feedback/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
 import { DEFAULT_DOCS, type DocSettings } from "@/lib/doc-settings";
@@ -67,14 +68,16 @@ function ImageField({ title, hint, current, nameFile, nameRemove, onPreview, rem
   );
 }
 
-export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: DocSettings; canEdit: boolean; assetVersion: string }) {
+export function DocumentSettingsForm({ docs, branchId, hasOverride, canEdit, assetVersion }: { docs: DocSettings; branchId: string; hasOverride: boolean; canEdit: boolean; assetVersion: string }) {
   const toast = useToast();
   const confirm = useConfirm();
+  const router = useRouter();
+  const [resetPending, startReset] = useTransition();
   const { state, pending, formProps } = useServerForm(saveDocumentSettings, initial, undefined, "บันทึกการตั้งค่าเอกสารแล้ว", { title: "บันทึกการตั้งค่าเอกสาร?", description: "พนักงานจะเห็นหัวกระดาษ ลายเซ็น และข้อความใหม่ทันที รวมถึงสลิปที่ปิดงวดไปแล้ว" });
   const saved = useMemo(() => toV(docs), [docs]);
   const [v, setV] = useState<V>(saved);
   const [tab, setTab] = useState<TabKey>("letterhead");
-  const ver = `?v=${assetVersion}`;
+  const ver = `?${new URLSearchParams({ v: assetVersion, ...(branchId ? { branch: branchId } : {}) })}`;
   const curLogo = docs.logo ? `/api/doc-asset/logo${ver}` : undefined;
   const curSig = docs.signer.image ? `/api/doc-asset/signature${ver}` : undefined;
   const [logo, setLogo] = useState<string | undefined>(curLogo);
@@ -102,6 +105,14 @@ export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: Do
     toast.success("คืนค่าเริ่มต้นแล้ว กดบันทึกเพื่อยืนยัน");
   };
   const revert = () => { setV(saved); setRmLogo(false); setRmSig(false); setUploadKey((n) => n + 1); };
+  const resetBranch = async () => {
+    if (!(await confirm({ title: "กลับไปใช้เทมเพลตกลาง?", description: "เทมเพลตเฉพาะสาขานี้จะถูกลบ และเอกสารของพนักงานสาขานี้จะใช้แบบกลาง", confirmLabel: "ใช้เทมเพลตกลาง", tone: "danger" }))) return;
+    startReset(async () => {
+      const error = await resetBranchDocumentSettings(branchId);
+      if (error) toast.error("คืนค่าไม่สำเร็จ", error);
+      else { toast.success("สาขานี้กลับไปใช้เทมเพลตกลางแล้ว"); router.refresh(); }
+    });
+  };
   const insertVar = (key: string) => {
     const field = tab === "salary" ? "certSalaryBody" : "certWorkBody";
     const el = bodyRef.current;
@@ -122,6 +133,7 @@ export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: Do
 
   return (
     <form {...formProps} className={s.shell} onReset={(e) => e.preventDefault()}>
+      <input type="hidden" name="branchId" value={branchId} />
       <div className={s.editor}>
         <div className={s.tabs} role="tablist" aria-label="ส่วนของเอกสาร">
           {TABS.map((t) => (
@@ -187,9 +199,10 @@ export function DocumentSettingsForm({ docs, canEdit, assetVersion }: { docs: Do
 
         {canEdit && (
           <div className={s.bar}>
-            {state.error ? <p className={s.error} role="alert">{state.error}</p> : <span className={`${s.status} ${dirty ? s.dirty : ""}`}><i className={s.dot} />{dirty ? "มีการแก้ไขที่ยังไม่บันทึก" : "ไม่มีการแก้ไข"}</span>}
+            {state.error ? <p className={s.error} role="alert">{state.error}</p> : <span className={`${s.status} ${dirty ? s.dirty : ""}`}><i className={s.dot} />{dirty ? "มีการแก้ไขที่ยังไม่บันทึก" : branchId && !hasOverride ? "ยังไม่ได้สร้างเทมเพลตเฉพาะสาขา" : "ไม่มีการแก้ไข"}</span>}
+            {branchId && hasOverride && <Button type="button" variant="ghost" disabled={resetPending || pending} onClick={resetBranch}>ใช้แบบกลาง</Button>}
             <Button type="button" variant="ghost" disabled={!dirty || pending} onClick={revert}><RotateCcw size={16} />ยกเลิกการแก้ไข</Button>
-            <Button disabled={pending || !dirty}>{pending ? "กำลังบันทึก…" : "บันทึก"}</Button>
+            <Button disabled={pending || resetPending || (!dirty && !(branchId && !hasOverride))}>{pending ? "กำลังบันทึก…" : branchId && !hasOverride ? "สร้างเทมเพลตสาขา" : "บันทึก"}</Button>
           </div>
         )}
       </div>

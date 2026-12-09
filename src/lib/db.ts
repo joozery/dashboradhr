@@ -95,6 +95,7 @@ export type RequestDoc = {
   month?: string; // slip, YYYY-MM
   certKind?: CertKind; // certificate
   purpose?: string; // certificate
+  docBranchId?: string; // branch whose certificate template applied when requested
   fixDate?: string; // punch correction: day, and the corrected Bangkok times HH:mm (reason in `note`)
   fixIn?: string;
   fixOut?: string;

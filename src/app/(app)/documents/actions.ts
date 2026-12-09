@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { MANAGERS } from "@/lib/config";
 import { collections } from "@/lib/db";
+import { documentSettingsId } from "@/lib/doc-settings";
 import { getDocSettings } from "@/lib/doc-settings-db";
 import { deleteFile, uploadFile, type StoredFile } from "@/lib/storage";
 
@@ -12,10 +13,22 @@ export type FormState = { error: string; saved: number };
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const textRaw = (f: FormData, k: string) => String(f.get(k) ?? "").replace(/\r\n/g, "\n").trim();
 
+async function deleteUnreferenced(files: (StoredFile | undefined)[]) {
+  const { settings } = await collections();
+  for (const file of files) {
+    if (!file) continue;
+    const used = await settings.countDocuments({ $or: [{ "logo.key": file.key }, { "signer.image.key": file.key }] });
+    if (!used) await deleteFile(file.key).catch(() => undefined);
+  }
+}
+
 /** HR / executive: letterhead, signer + signature image, certificate wording and payslip labels. */
 export async function saveDocumentSettings(prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser(MANAGERS);
   const fail = (error: string): FormState => ({ error, saved: prev.saved });
+  const branchId = text(formData, "branchId");
+  const { branches, settings } = await collections();
+  if (branchId && !(await branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return fail("ไม่พบสาขาที่เลือก");
 
   const companyName = text(formData, "companyName");
   const signerName = text(formData, "signerName");
@@ -25,7 +38,7 @@ export async function saveDocumentSettings(prev: FormState, formData: FormData):
   for (const [k, max] of limits) if (textRaw(formData, k).length > max) return fail(`ข้อความยาวเกินกำหนด (${max} ตัวอักษร)`);
   for (const k of ["certWorkTitle", "certSalaryTitle", "certWorkBody", "certSalaryBody", "slipTitle", "receiverLabel", "payerLabel"]) if (!textRaw(formData, k)) return fail("กรุณากรอกหัวข้อและเนื้อหาให้ครบ");
 
-  const current = await getDocSettings();
+  const current = await getDocSettings(branchId);
   const pick = async (field: string, removeField: string, old: StoredFile | undefined): Promise<{ file: StoredFile | undefined; trash?: StoredFile }> => {
     const f = formData.get(field);
     if (f instanceof File && f.size > 0) {
@@ -55,10 +68,22 @@ export async function saveDocumentSettings(prev: FormState, formData: FormData):
     updatedAt: new Date().toISOString(),
     updatedBy: user.id,
   };
-  const { settings } = await collections();
-  await settings.updateOne({ _id: "documents" }, { $set: doc }, { upsert: true });
-  for (const t of [logo.trash, sig.trash]) if (t) await deleteFile(t.key).catch(() => undefined);
-  await audit("settings.documents", undefined, "หัวกระดาษ / ลายเซ็น / ข้อความเอกสาร");
+  await settings.updateOne({ _id: documentSettingsId(branchId) }, { $set: doc }, { upsert: true });
+  await deleteUnreferenced([logo.trash, sig.trash]);
+  await audit("settings.documents", branchId || undefined, `หัวกระดาษ / ลายเซ็น / ข้อความเอกสาร${branchId ? ` · สาขา ${branchId}` : " · แบบกลาง"}`);
   revalidatePath("/documents");
   return { error: "", saved: Date.now() };
+}
+
+/** Remove one branch override so its employees use the central template again. */
+export async function resetBranchDocumentSettings(branchId: string): Promise<string> {
+  await requireUser(MANAGERS);
+  const { branches, settings } = await collections();
+  if (!branchId || !(await branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return "ไม่พบสาขาที่เลือก";
+  const current = await getDocSettings(branchId);
+  await settings.deleteOne({ _id: documentSettingsId(branchId) });
+  await deleteUnreferenced([current.logo, current.signer.image]);
+  await audit("settings.documents", branchId, "กลับไปใช้เทมเพลตกลาง");
+  revalidatePath("/documents");
+  return "";
 }

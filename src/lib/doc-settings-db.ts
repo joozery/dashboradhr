@@ -1,8 +1,11 @@
 import "server-only";
 import { collections } from "./db";
-import { mergeDocSettings, type DocSettings } from "./doc-settings";
+import { documentSettingsId, mergeDocSettings, type DocSettings } from "./doc-settings";
 
-export async function getDocSettings(): Promise<DocSettings> {
+export async function getDocSettings(branchId?: string): Promise<DocSettings> {
   const { settings } = await collections();
-  return mergeDocSettings(await settings.findOne({ _id: "documents" }));
+  const defaultDocs = mergeDocSettings(await settings.findOne({ _id: documentSettingsId() }));
+  if (!branchId) return defaultDocs;
+  const branchDocs = await settings.findOne({ _id: documentSettingsId(branchId) });
+  return branchDocs ? mergeDocSettings(branchDocs, defaultDocs) : defaultDocs;
 }

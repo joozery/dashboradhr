@@ -84,6 +84,7 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
     if (!(certKind in CERT_KINDS)) return fail("ประเภทหนังสือรับรองไม่ถูกต้อง");
     doc.certKind = certKind as CertKind;
     doc.purpose = text("purpose").slice(0, 300);
+    doc.docBranchId = employee.branchId;
   }
 
   await requests.insertOne(doc);
