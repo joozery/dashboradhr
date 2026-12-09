@@ -1,7 +1,7 @@
 .sidebar { transition: width 0.2s ease, padding 0.2s ease; position: sticky; top: 0; height: 100dvh; width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--ink); color: #fff; }
 .brand { padding: 0 8px 22px; border-bottom: 1px solid #23262d; margin-bottom: 18px; }
 .brand img { display: block; max-width: 100%; height: auto; }
-.logoMark { display: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--brand); color: var(--ink); font-size: 17px; font-weight: 800; font-style: italic; letter-spacing: -0.04em; }
+.logoMark { display: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--brand); color: var(--ink); font-size: 12px; font-weight: 800; letter-spacing: -0.04em; }
 .product { display: block; margin-top: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8b93a1; }
 .nav { display: grid; gap: 2px; }
 .navLabel { padding: 0 12px 6px; font-size: 11px; letter-spacing: 0.08em; color: #6b7280; }

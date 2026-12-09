@@ -6,7 +6,7 @@ import "./globals.css";
 
 const noto = Noto_Sans_Thai({ variable: "--font-noto-thai", subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"] });
 
-export const metadata: Metadata = { title: "Tyre Space HR Dashboard", description: "ระบบจัดการข้อมูลสำหรับ HR และผู้บริหาร" };
+export const metadata: Metadata = { title: "THR Dashboard", description: "ระบบจัดการข้อมูลสำหรับ HR และผู้บริหาร" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
