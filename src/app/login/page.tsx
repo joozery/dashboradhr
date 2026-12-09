@@ -10,7 +10,7 @@ export default async function LoginPage() {
     <main className={s.page}>
       <section className={s.brandPanel}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={s.logo} src="/thr-logo-inverse.svg" alt="THR" width={242} height={80} />
+        <img className={s.logo} src="/thr-logo-inverse.svg" alt="THR" width={228} height={80} />
         <FadeUp delay={0.05}>
           <h2 className={s.headline}>จัดการงานบุคคล<br />ในที่เดียว</h2>
           <p className={s.sub}>ดูข้อมูลพนักงาน การลงเวลา และภาพรวมของทุกสาขา แบบเรียลไทม์</p>
