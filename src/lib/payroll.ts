@@ -13,6 +13,8 @@ export type PayslipInput = {
   otherDeductions: number;
   advances: number;
   absentDays: number;
+  lateCount?: number; // late arrivals this month (shown in the label)
+  lateDeduction?: number; // baht deducted for them (count after free lates × rate set in settings)
 };
 
 export type Payslip = ReturnType<typeof computePayslip>;
@@ -36,6 +38,7 @@ export function computePayslip(i: PayslipInput) {
     ...((i.tax ?? 0) > 0 ? [{ label: "ภาษีหัก ณ ที่จ่าย", amount: i.tax ?? 0 }] : []),
     { label: "หักเบิกเงินล่วงหน้า", amount: i.advances },
     { label: `หักขาดงาน (${i.absentDays} วัน)`, amount: absentDeduction },
+    ...((i.lateDeduction ?? 0) > 0 ? [{ label: `หักมาสาย (${i.lateCount ?? 0} ครั้ง)`, amount: round2(i.lateDeduction ?? 0) }] : []),
     { label: "หักอื่นๆ", amount: i.otherDeductions },
   ];
   const totalEarnings = round2(earnings.reduce((s, x) => s + x.amount, 0));

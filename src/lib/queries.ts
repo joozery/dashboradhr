@@ -252,13 +252,14 @@ export async function getPayroll(ym: string) {
   const [staff, branchList, punchRows, leaveRows, advRows, adjRows] = await Promise.all([
     employees.find({ active: true, startDate: { $lte: end } }, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).toArray(),
     branches.find().toArray(),
-    punches.find({ date: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, date: 1 } }).toArray(),
+    punches.find({ date: { $gte: `${ym}-01`, $lte: end } }, { projection: { employee: 1, date: 1, checkIn: 1 } }).toArray(),
     leaves.find({ status: "approved", startDate: { $lte: end }, endDate: { $gte: `${ym}-01` } }).toArray(),
     requests.find({ kind: "advance", status: "approved", createdAt: { $gte: `${ym}-01`, $lt: `${addDays(end, 1)}` } }, { projection: { employee: 1, amount: 1 } }).toArray(),
     adjustments.find({ month: ym }).toArray(),
   ]);
 
   const holidaySet = await getHolidaySet(`${ym}-01`, end);
+  const work = await getWorkSettings();
   const noPunchData = punchRows.length === 0;
   const punched = new Set(punchRows.map((p) => `${p.employee}|${p.date}`));
   const adjBy = new Map(adjRows.map((a) => [a.employee, a]));
@@ -275,11 +276,15 @@ export async function getPayroll(ym: string) {
     if (noPunchData) autoAbsent = 0; // no attendance recorded at all: never deduct automatically
     const adj = adjBy.get(e._id);
     const absentDays = adj?.absentDays ?? autoAbsent;
+    // Late arrivals this month beyond the grace minutes; the first `lateFreeCount` are not charged.
+    const shift = minutesOf(e.shiftStart ?? work.shiftStart);
+    const lateCount = punchRows.filter((p) => p.employee === e._id && p.date >= e.startDate && minutesOf(bangkokTime(p.checkIn)) - shift > work.lateGraceMinutes).length;
+    const lateDeduction = Math.max(0, lateCount - work.lateFreeCount) * work.latePenalty;
     const slip = computePayslip({
       salary: e.salary, allowance: e.positionAllowance,
       commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? e.diligenceAllowance ?? 0, tax: adj?.tax ?? 0,
       advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
-      absentDays,
+      absentDays, lateCount, lateDeduction,
     });
     return {
       employeeId: e._id, code: e.code, name: `${e.prefix}${e.firstName} ${e.lastName}`,

@@ -26,7 +26,7 @@ export function TaskTable({ rows, canEdit }: { rows: TaskRow[]; canEdit: boolean
               <span className={s.title}>{t.title}</span>
               {t.description && <span className={s.sub}>{t.description}</span>}
               {t.submitNote && <span className={s.sub}>รายงานจากพนักงาน: {t.submitNote}</span>}
-              {t.submitFiles?.map((f, i) => <AttachmentLink key={f.key} src={`/tasks/${t._id}/files/${i}`} name={f.name} type={f.type} />)}
+              {t.submitFiles?.map((f, i) => <AttachmentLink key={f.key} className={s.sub} src={`/tasks/${t._id}/files/${i}`} name={f.name} type={f.type} />)}
               {t.reviewNote && <span className={s.sub}>หมายเหตุผู้ตรวจ: {t.reviewNote}</span>}
             </td>
             <td data-label="ผู้รับผิดชอบ">{e ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Avatar name={e.firstName} size="sm" src={photoSrc(e)} />{e.prefix}{e.firstName}</span> : "–"}</td>

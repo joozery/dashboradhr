@@ -32,7 +32,7 @@ export default async function PayrollPage({ searchParams }: PageProps<"/payroll"
     <>
       <PageHeader
         title="เงินเดือน"
-        description={`สุทธิ = เงินเดือน + ค่าตำแหน่ง + ค่าคอม + รายได้อื่น − ประกันสังคม − เบิกล่วงหน้า − หักขาดงาน − หักอื่นๆ`}
+        description={`สุทธิ = เงินเดือน + ค่าตำแหน่ง + ค่าคอม + รายได้อื่น − ประกันสังคม − เบิกล่วงหน้า − หักขาดงาน − หักมาสาย − หักอื่นๆ`}
         actions={<MonthNav month={month} />}
       />
       {closed && (

@@ -198,9 +198,14 @@ export async function saveWorkSettings(prev: FormState, formData: FormData): Pro
   const alertNums = (["lateAlert", "absentAlert", "staleDays"] as const).map((k) => Number(text(formData, k)));
   if (alertNums.some((n, i) => !Number.isInteger(n) || n < 0 || n > (i === 2 ? 60 : 31))) return fail("เกณฑ์แจ้งเตือนต้องเป็นจำนวนเต็ม (0 = ปิดการแจ้งเตือน)");
   const [lateAlert, absentAlert, staleDays] = alertNums;
+  const latePenalty = Number(text(formData, "latePenalty") || 0);
+  if (!Number.isFinite(latePenalty) || latePenalty < 0 || latePenalty > 100000) return fail("ค่าปรับมาสายต้องเป็นตัวเลข 0-100,000 บาท (0 = ไม่ปรับ)");
+  const lateGraceMinutes = Number(text(formData, "lateGraceMinutes") || 0), lateFreeCount = Number(text(formData, "lateFreeCount") || 0);
+  if (!Number.isInteger(lateGraceMinutes) || lateGraceMinutes < 0 || lateGraceMinutes > 120) return fail("นาทีผ่อนผันต้องเป็นจำนวนเต็ม 0-120");
+  if (!Number.isInteger(lateFreeCount) || lateFreeCount < 0 || lateFreeCount > 31) return fail("จำนวนครั้งที่ไม่ปรับต้องเป็นจำนวนเต็ม 0-31");
   const { settings } = await collections();
-  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, advanceLimitPct, lateAlert, absentAlert, staleDays } }, { upsert: true });
-  await audit("settings.work", undefined, `${shiftStart}-${shiftEnd}`);
+  await settings.updateOne({ _id: "work" }, { $set: { shiftStart, shiftEnd, advanceLimitPct, lateAlert, absentAlert, staleDays, latePenalty, lateGraceMinutes, lateFreeCount } }, { upsert: true });
+  await audit("settings.work", undefined, `${shiftStart}-${shiftEnd} · ค่าปรับสาย ${latePenalty}`);
   revalidatePath("/", "layout");
   return ok();
 }
