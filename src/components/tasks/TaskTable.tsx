@@ -7,6 +7,7 @@ import { Table } from "@/components/ui/Table";
 import { TASK_PRIORITY, TASK_STATUS, type TaskPriority, type TaskStatus } from "@/lib/config";
 import type { TaskRow } from "@/lib/queries";
 import { reviewTask } from "@/app/(app)/tasks/actions";
+import { AttachmentLink } from "@/components/leave/AttachmentLink";
 import { DeleteTaskButton } from "./DeleteTaskButton";
 import s from "./Tasks.module.css";
 
@@ -25,6 +26,7 @@ export function TaskTable({ rows, canEdit }: { rows: TaskRow[]; canEdit: boolean
               <span className={s.title}>{t.title}</span>
               {t.description && <span className={s.sub}>{t.description}</span>}
               {t.submitNote && <span className={s.sub}>รายงานจากพนักงาน: {t.submitNote}</span>}
+              {t.submitFiles?.map((f, i) => <AttachmentLink key={f.key} src={`/tasks/${t._id}/files/${i}`} name={f.name} type={f.type} />)}
               {t.reviewNote && <span className={s.sub}>หมายเหตุผู้ตรวจ: {t.reviewNote}</span>}
             </td>
             <td data-label="ผู้รับผิดชอบ">{e ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Avatar name={e.firstName} size="sm" src={photoSrc(e)} />{e.prefix}{e.firstName}</span> : "–"}</td>

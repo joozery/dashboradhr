@@ -8,6 +8,7 @@ import type { LeaveRow } from "@/lib/queries";
 import { DecisionActions } from "@/components/ui/DecisionActions";
 import { DecisionBadge } from "@/components/ui/DecisionBadge";
 import { decideLeave } from "@/app/(app)/leave/actions";
+import { AttachmentLink } from "./AttachmentLink";
 import s from "./LeaveTable.module.css";
 
 const period = (a: string, b: string) => (a === b ? a : `${a} → ${b}`);
@@ -43,7 +44,7 @@ export function LeaveTable({ rows, canDecide }: { rows: LeaveRow[]; canDecide: b
             <td data-label="เหตุผล" data-priority="low" className={s.reason}>
               <div className={s.block}>
                 {l.reason || "–"}
-                {l.attachment && <a href={`/leave/${l._id}/attachment`} target="_blank" rel="noreferrer" className={s.note}>📎 {l.attachment.name}</a>}
+                {l.attachment && <AttachmentLink src={`/leave/${l._id}/attachment`} name={l.attachment.name} type={l.attachment.type} />}
                 {l.decisionNote && <span className={s.note}>หมายเหตุ: {l.decisionNote}</span>}
               </div>
             </td>

@@ -145,7 +145,8 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             <DescriptionList items={[
               { label: "เงินเดือน", value: showSalary ? `฿${baht(e.salary)}` : MASK },
               { label: "ค่าตำแหน่ง", value: showSalary ? `฿${baht(e.positionAllowance)}` : MASK },
-              { label: "รวมต่อเดือน", value: <strong>{showSalary ? `฿${baht(e.salary + e.positionAllowance)}` : MASK}</strong> },
+              { label: "เบี้ยขยัน", value: showSalary ? `฿${baht(e.diligenceAllowance ?? 0)}` : MASK },
+              { label: "รวมต่อเดือน", value: <strong>{showSalary ? `฿${baht(e.salary + e.positionAllowance + (e.diligenceAllowance ?? 0))}` : MASK}</strong> },
               { label: "บัญชีรับเงินเดือน", value: bank },
             ]} />
           </Card>

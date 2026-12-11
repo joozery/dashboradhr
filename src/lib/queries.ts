@@ -222,6 +222,7 @@ export type PayrollRow = {
   absentDays: number; // effective (override or automatic)
   autoAbsentDays: number;
   leaveDays: number;
+  defaultDiligence?: number; // the employee's fixed เบี้ยขยัน, used unless a monthly adjustment sets its own
   adjustment?: Pick<PayrollAdjustmentDoc, "commission" | "otherEarnings" | "otherDeductions" | "bonus" | "diligence" | "tax" | "absentDays" | "note">;
   slip: Payslip;
 };
@@ -276,14 +277,14 @@ export async function getPayroll(ym: string) {
     const absentDays = adj?.absentDays ?? autoAbsent;
     const slip = computePayslip({
       salary: e.salary, allowance: e.positionAllowance,
-      commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? 0, tax: adj?.tax ?? 0,
+      commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? e.diligenceAllowance ?? 0, tax: adj?.tax ?? 0,
       advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
       absentDays,
     });
     return {
       employeeId: e._id, code: e.code, name: `${e.prefix}${e.firstName} ${e.lastName}`,
       branch: branchList.find((b) => b._id === e.branchId)?.name ?? "",
-      absentDays, autoAbsentDays: autoAbsent, leaveDays,
+      absentDays, autoAbsentDays: autoAbsent, leaveDays, defaultDiligence: e.diligenceAllowance ?? 0,
       adjustment: adj && { commission: adj.commission, otherEarnings: adj.otherEarnings, otherDeductions: adj.otherDeductions, bonus: adj.bonus, diligence: adj.diligence, tax: adj.tax, absentDays: adj.absentDays, note: adj.note },
       slip,
     };
@@ -294,8 +295,9 @@ export async function getPayroll(ym: string) {
 export const payrollTotals = (rows: PayrollRow[]) => ({
   net: rows.reduce((s, r) => s + r.slip.net, 0),
   earnings: rows.reduce((s, r) => s + r.slip.totalEarnings, 0),
+  diligence: rows.reduce((s, r) => s + (r.slip.earnings.find((x) => x.label === "เบี้ยขยัน")?.amount ?? 0), 0),
   sso: rows.reduce((s, r) => s + r.slip.sso, 0),
-  advances: rows.reduce((s, r) => s + (r.slip.deductions[1]?.amount ?? 0), 0),
+  advances: rows.reduce((s, r) => s + (r.slip.deductions.find((d) => d.label.startsWith("หักเบิก"))?.amount ?? 0), 0),
 });
 
 export type TrendDay = { date: string; onTime: number; late: number; missing: number; leave: number; dayOff: number; working: number };

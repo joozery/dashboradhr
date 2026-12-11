@@ -13,7 +13,7 @@ export type SettingDoc = { _id: string; [field: string]: unknown };
 /** A task HR assigns to one employee. todo → doing → submitted (employee hands in) → done (HR approves) or back to doing (HR returns it with a note). */
 export type TaskDoc = {
   _id: string; title: string; description: string; employee: string; assignedBy: string; priority: TaskPriority; dueDate: string;
-  status: TaskStatus; submitNote?: string; submittedAt?: string; reviewNote?: string; completedAt?: string; createdAt: string; updatedAt: string;
+  status: TaskStatus; submitNote?: string; submitFiles?: FileRef[]; submittedAt?: string; reviewNote?: string; completedAt?: string; createdAt: string; updatedAt: string;
 };
 /** One end-of-day report per employee per date (_id = `${employee}|${date}`), optionally with one attachment. */
 export type DailyReportDoc = { _id: string; employee: string; date: string; text: string; attachment?: FileRef; createdAt: string; updatedAt: string };
@@ -39,6 +39,7 @@ export type EmployeeDoc = {
   startDate: string;
   salary: number;
   positionAllowance: number;
+  diligenceAllowance?: number; // fixed monthly diligence allowance (เบี้ยขยัน); a payroll adjustment can override it for one month
   phone: string;
   dayOff: number;
   active: boolean;

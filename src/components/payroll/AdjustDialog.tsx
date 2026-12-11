@@ -26,7 +26,7 @@ export function AdjustDialog({ row, month }: { row: PayrollRow; month: string })
           <input type="hidden" name="employee" value={row.employeeId} />
           <Field label="ค่าคอมมิชชั่น (บาท)"><Input type="number" name="commission" min={0} step="0.01" defaultValue={a?.commission ?? 0} /></Field>
           <Field label="วันขาดงาน (เว้นว่าง = อัตโนมัติ)"><Input type="number" name="absentDays" min={0} max={31} step={1} defaultValue={a?.absentDays ?? ""} placeholder={`อัตโนมัติ: ${row.autoAbsentDays}`} /></Field>
-          <Field label="เบี้ยขยัน (บาท)"><Input type="number" name="diligence" min={0} step="0.01" defaultValue={a?.diligence ?? 0} /></Field>
+          <Field label="เบี้ยขยัน (บาท · ค่าเริ่มต้นจากข้อมูลพนักงาน)"><Input type="number" name="diligence" min={0} step="0.01" defaultValue={a?.diligence ?? row.defaultDiligence ?? 0} /></Field>
           <Field label="โบนัส (บาท)"><Input type="number" name="bonus" min={0} step="0.01" defaultValue={a?.bonus ?? 0} /></Field>
           <Field label="ภาษีหัก ณ ที่จ่าย (บาท)"><Input type="number" name="tax" min={0} step="0.01" defaultValue={a?.tax ?? 0} /></Field>
           <Field label="รายได้อื่นๆ (บาท)"><Input type="number" name="otherEarnings" min={0} step="0.01" defaultValue={a?.otherEarnings ?? 0} /></Field>

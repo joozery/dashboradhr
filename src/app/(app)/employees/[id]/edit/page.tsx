@@ -28,7 +28,7 @@ export default async function EditEmployeePage({ params }: PageProps<"/employees
         values={{
           id: e._id, code: e.code, prefix: e.prefix, firstName: e.firstName, lastName: e.lastName, nickname: e.nickname, phone: e.phone, idCard: e.idCard ?? "",
           shiftStart: e.shiftStart ?? "", shiftEnd: e.shiftEnd ?? "", department: e.department ?? "", emergencyName: e.emergencyName ?? "", emergencyPhone: e.emergencyPhone ?? "", emergencyRelation: e.emergencyRelation ?? "",
-          position: e.position, branchId: e.branchId, startDate: e.startDate, dayOff: e.dayOff, salary: showSalary ? e.salary : 0, positionAllowance: showSalary ? e.positionAllowance : 0,
+          position: e.position, branchId: e.branchId, startDate: e.startDate, dayOff: e.dayOff, salary: showSalary ? e.salary : 0, positionAllowance: showSalary ? e.positionAllowance : 0, diligenceAllowance: showSalary ? (e.diligenceAllowance ?? 0) : 0,
           bankName: e.bankName ?? "", bankAccount: e.bankAccount ?? "",
         }}
       />
