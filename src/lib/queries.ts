@@ -74,14 +74,14 @@ export async function getEmployees(filter: { q?: string; branchId?: string; stat
   const [list, branchList, everyone] = await Promise.all([
     (paging ? employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 }).skip((paging.page - 1) * paging.size).limit(paging.size) : employees.find(query, { projection: EMPLOYEE_SAFE }).sort({ code: 1 })).toArray(),
     branches.find().sort({ _id: 1 }).toArray(),
-    employees.find({}, { projection: { active: 1, salary: 1, positionAllowance: 1 } }).toArray(),
+    employees.find({}, { projection: { active: 1, salary: 1 } }).toArray(),
   ]);
   const active = everyone.filter((e) => e.active);
   const stats = {
     total: everyone.length,
     active: active.length,
     inactive: everyone.length - active.length,
-    avgSalary: active.length ? Math.round(active.reduce((sum, e) => sum + e.salary + e.positionAllowance, 0) / active.length) : 0,
+    avgSalary: active.length ? Math.round(active.reduce((sum, e) => sum + e.salary, 0) / active.length) : 0,
   };
   return { employees: list, branches: branchList, stats, total: await employees.countDocuments(query) };
 }
@@ -91,7 +91,7 @@ export async function getHeadcountByBranch() {
   const [staff, branchList] = await Promise.all([employees.find({ active: true }, { projection: EMPLOYEE_SAFE }).toArray(), branches.find().sort({ _id: 1 }).toArray()]);
   return {
     total: staff.length,
-    payroll: staff.reduce((sum, e) => sum + e.salary + e.positionAllowance, 0),
+    payroll: staff.reduce((sum, e) => sum + e.salary, 0),
     branches: branchList.map((b) => ({ id: b._id, name: b.name, count: staff.filter((e) => e.branchId === b._id).length })),
   };
 }
@@ -281,7 +281,7 @@ export async function getPayroll(ym: string) {
     const lateCount = punchRows.filter((p) => p.employee === e._id && p.date >= e.startDate && minutesOf(bangkokTime(p.checkIn)) - shift > work.lateGraceMinutes).length;
     const lateDeduction = Math.max(0, lateCount - work.lateFreeCount) * work.latePenalty;
     const slip = computePayslip({
-      salary: e.salary, allowance: e.positionAllowance,
+      salary: e.salary,
       commission: adj?.commission ?? 0, otherEarnings: adj?.otherEarnings ?? 0, otherDeductions: adj?.otherDeductions ?? 0, bonus: adj?.bonus ?? 0, diligence: adj?.diligence ?? e.diligenceAllowance ?? 0, tax: adj?.tax ?? 0,
       advances: advRows.filter((r) => r.employee === e._id).reduce((s, r) => s + (r.amount ?? 0), 0),
       absentDays, lateCount, lateDeduction,

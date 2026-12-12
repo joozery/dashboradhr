@@ -26,7 +26,6 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   const lastName = text(f, "lastName");
   const startDate = text(f, "startDate");
   const salary = Number(text(f, "salary"));
-  const positionAllowance = Number(text(f, "positionAllowance") || 0);
   const diligenceAllowance = Number(text(f, "diligenceAllowance") || 0);
   const dayOff = Number(text(f, "dayOff"));
   const branchId = text(f, "branchId");
@@ -39,7 +38,6 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   if (!text(f, "position")) return { error: "กรุณากรอกตำแหน่ง" };
   if (!isDate(startDate)) return { error: "วันเริ่มงานไม่ถูกต้อง" };
   if (!Number.isFinite(salary) || salary < 0 || salary > 10_000_000) return { error: "เงินเดือนไม่ถูกต้อง" };
-  if (!Number.isFinite(positionAllowance) || positionAllowance < 0 || positionAllowance > 10_000_000) return { error: "ค่าตำแหน่งไม่ถูกต้อง" };
   if (!Number.isFinite(diligenceAllowance) || diligenceAllowance < 0 || diligenceAllowance > 10_000_000) return { error: "เบี้ยขยันไม่ถูกต้อง" };
   if (!Number.isInteger(dayOff) || dayOff < 0 || dayOff > 6) return { error: "วันหยุดไม่ถูกต้อง" };
   const shiftStart = text(f, "shiftStart");
@@ -58,7 +56,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   return {
     fields: {
       prefix: text(f, "prefix"), firstName, lastName, nickname: text(f, "nickname").slice(0, 30), position: text(f, "position").slice(0, 60),
-      branchId, startDate, salary, positionAllowance, diligenceAllowance, phone: text(f, "phone").slice(0, 30), dayOff,
+      branchId, startDate, salary, diligenceAllowance, phone: text(f, "phone").slice(0, 30), dayOff,
       ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}),
       ...(shiftStart ? { shiftStart, shiftEnd } : {}), department: text(f, "department").slice(0, 60), emergencyName: text(f, "emergencyName").slice(0, 80), emergencyPhone: text(f, "emergencyPhone").slice(0, 30), emergencyRelation: text(f, "emergencyRelation").slice(0, 40),
     },
@@ -102,19 +100,18 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
 
   const { idCard, bankName, bankAccount, shiftStart, shiftEnd, ...rest } = parsed.fields;
   const { employees } = await collections();
-  const before = await employees.findOne({ _id: id }, { projection: { salary: 1, positionAllowance: 1, diligenceAllowance: 1, position: 1 } });
+  const before = await employees.findOne({ _id: id }, { projection: { salary: 1, diligenceAllowance: 1, position: 1 } });
   // Pay is untouched when the form has no pay fields, or when HR is not allowed to see/change it.
-  if (before && (!formData.has("salary") || !(await canSeeSalary(user.role)))) { rest.salary = before.salary; rest.positionAllowance = before.positionAllowance; rest.diligenceAllowance = before.diligenceAllowance ?? 0; }
+  if (before && (!formData.has("salary") || !(await canSeeSalary(user.role)))) { rest.salary = before.salary; rest.diligenceAllowance = before.diligenceAllowance ?? 0; }
   const result = await employees.updateOne({ _id: id }, {
     $set: { ...rest, ...(shiftStart ? { shiftStart, shiftEnd } : {}), ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
     $unset: { ...(shiftStart ? {} : { shiftStart: "", shiftEnd: "" }), ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
   });
   if (result.matchedCount === 0) return fail("ไม่พบพนักงาน");
-  if (before && (before.salary !== rest.salary || before.positionAllowance !== rest.positionAllowance || (before.diligenceAllowance ?? 0) !== (rest.diligenceAllowance ?? 0) || before.position !== rest.position)) {
+  if (before && (before.salary !== rest.salary || (before.diligenceAllowance ?? 0) !== (rest.diligenceAllowance ?? 0) || before.position !== rest.position)) {
     const { employeeRecords } = await collections();
     const parts = [
       before.salary !== rest.salary ? `เงินเดือน ${before.salary.toLocaleString("th-TH")} → ${rest.salary.toLocaleString("th-TH")}` : "",
-      before.positionAllowance !== rest.positionAllowance ? `ค่าตำแหน่ง ${before.positionAllowance.toLocaleString("th-TH")} → ${rest.positionAllowance.toLocaleString("th-TH")}` : "",
       (before.diligenceAllowance ?? 0) !== (rest.diligenceAllowance ?? 0) ? `เบี้ยขยัน ${(before.diligenceAllowance ?? 0).toLocaleString("th-TH")} → ${(rest.diligenceAllowance ?? 0).toLocaleString("th-TH")}` : "",
       before.position !== rest.position ? `ตำแหน่ง ${before.position} → ${rest.position}` : "",
     ].filter(Boolean);

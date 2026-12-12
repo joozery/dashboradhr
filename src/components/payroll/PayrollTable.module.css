@@ -4,3 +4,4 @@
 .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .footer { margin-top: 12px; color: var(--muted); font-size: 14px; }
 .footer strong { color: var(--text); }
+.minus { color: var(--danger); }

@@ -35,7 +35,7 @@ export function EmployeeTable({ employees, branches, showSalary = true }: { empl
                 <span className={s.code}>เริ่ม {e.startDate}</span>
               </div>
             </td>
-            <td className="num" data-label="เงินเดือน">{showSalary ? `฿${baht(e.salary + e.positionAllowance)}` : "••••••"}</td>
+            <td className="num" data-label="เงินเดือน">{showSalary ? `฿${baht(e.salary)}` : "••••••"}</td>
             <td data-label="สถานะ">{e.active ? <Badge tone="success">ทำงานอยู่</Badge> : <Badge tone="neutral">ออกแล้ว</Badge>}</td>
             <td className={s.go} data-stack="hide"><Link href={`/employees/${e._id}`} aria-label={`ดูรายละเอียด ${e.firstName}`}><ChevronRight size={18} /></Link></td>
           </tr>

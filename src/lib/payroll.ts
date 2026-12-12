@@ -4,7 +4,6 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export type PayslipInput = {
   salary: number;
-  allowance: number;
   commission: number;
   otherEarnings: number;
   bonus?: number;
@@ -19,16 +18,15 @@ export type PayslipInput = {
 
 export type Payslip = ReturnType<typeof computePayslip>;
 
-/** Pure calculation: net = salary + allowance + commission + other − SSO − advances − absence − other deductions. */
+/** Pure calculation: net = salary + diligence + commission + other − SSO − advances − absence − other deductions. */
 export function computePayslip(i: PayslipInput) {
-  const ssoBase = Math.min(PAYROLL.ssoMaxBase, Math.max(PAYROLL.ssoMinBase, i.salary + i.allowance));
+  const ssoBase = Math.min(PAYROLL.ssoMaxBase, Math.max(PAYROLL.ssoMinBase, i.salary));
   const sso = Math.round(ssoBase * PAYROLL.ssoRate);
   const absentDeduction = PAYROLL.deductAbsentDays ? round2((i.salary / PAYROLL.daysPerMonth) * i.absentDays) : 0;
 
   const earnings = [
-    { label: "เงินเดือน", amount: i.salary },
-    { label: "ค่าตำแหน่ง", amount: i.allowance },
     { label: "ค่าคอมมิชชั่น", amount: i.commission },
+    { label: "เงินเดือน", amount: i.salary },
     ...((i.diligence ?? 0) > 0 ? [{ label: "เบี้ยขยัน", amount: i.diligence ?? 0 }] : []),
     ...((i.bonus ?? 0) > 0 ? [{ label: "โบนัส", amount: i.bonus ?? 0 }] : []),
     { label: "รายได้อื่นๆ", amount: i.otherEarnings },

@@ -38,7 +38,7 @@ export type EmployeeDoc = {
   branchId: string;
   startDate: string;
   salary: number;
-  positionAllowance: number;
+  positionAllowance?: number; // retired: no longer used
   diligenceAllowance?: number; // fixed monthly diligence allowance (เบี้ยขยัน); a payroll adjustment can override it for one month
   phone: string;
   dayOff: number;

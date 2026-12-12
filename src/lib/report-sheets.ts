@@ -86,11 +86,11 @@ export async function buildSheet(key: ReportKey, ym: string): Promise<Sheet> {
     name: "เงินเดือน",
     columns: [
       { header: "รหัส", key: "code", width: 10 }, { header: "ชื่อ", key: "name", width: 26 }, { header: "สาขา", key: "branch", width: 16 },
-      { header: "เงินเดือน", key: "salary", money: true }, { header: "ค่าตำแหน่ง", key: "allowance", money: true }, { header: "ค่าคอมมิชชั่น", key: "commission", money: true }, { header: "เบี้ยขยัน", key: "diligence", money: true }, { header: "โบนัส", key: "bonus", money: true }, { header: "รายได้อื่นๆ", key: "otherEarnings", money: true },
+      { header: "เงินเดือน", key: "salary", money: true }, { header: "ค่าคอมมิชชั่น", key: "commission", money: true }, { header: "เบี้ยขยัน", key: "diligence", money: true }, { header: "โบนัส", key: "bonus", money: true }, { header: "รายได้อื่นๆ", key: "otherEarnings", money: true },
       { header: "ภาษีหัก ณ ที่จ่าย", key: "tax", money: true }, { header: "ประกันสังคม", key: "sso", money: true }, { header: "เบิกล่วงหน้า", key: "advances", money: true }, { header: "หักขาดงาน", key: "absent", money: true }, { header: "หักอื่นๆ", key: "otherDeductions", money: true }, { header: "สุทธิ", key: "net", money: true },
     ],
     rows: rows.map(({ code, name, branch, slip: s }) => ({
-      code, name, branch, salary: amt(s.earnings, "เงินเดือน"), allowance: amt(s.earnings, "ค่าตำแหน่ง"), commission: amt(s.earnings, "ค่าคอม"), diligence: amt(s.earnings, "เบี้ยขยัน"), bonus: amt(s.earnings, "โบนัส"), otherEarnings: amt(s.earnings, "รายได้อื่น"),
+      code, name, branch, salary: amt(s.earnings, "เงินเดือน"), commission: amt(s.earnings, "ค่าคอม"), diligence: amt(s.earnings, "เบี้ยขยัน"), bonus: amt(s.earnings, "โบนัส"), otherEarnings: amt(s.earnings, "รายได้อื่น"),
       tax: amt(s.deductions, "ภาษี"), sso: amt(s.deductions, "ประกันสังคม"), advances: amt(s.deductions, "หักเบิก"), absent: amt(s.deductions, "หักขาดงาน"), otherDeductions: amt(s.deductions, "หักอื่น"), net: s.net,
     })),
   };

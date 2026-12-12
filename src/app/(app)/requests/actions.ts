@@ -64,7 +64,7 @@ export async function createRequest(prev: CreateRequestState, formData: FormData
   if (kind === "advance") {
     const amount = Number(text("amount"));
     if (!Number.isFinite(amount) || amount <= 0) return fail("กรุณาระบุจำนวนเงินให้ถูกต้อง");
-    if (amount > employee.salary + employee.positionAllowance) return fail("จำนวนเงินเกินรายได้ต่อเดือนของพนักงาน");
+    if (amount > employee.salary) return fail("จำนวนเงินเกินรายได้ต่อเดือนของพนักงาน");
     const room = await advanceHeadroom(employee, (await getWorkSettings()).advanceLimitPct, bangkokDate().slice(0, 7));
     if (amount > room) return fail(`เกินวงเงินเบิกล่วงหน้าของเดือนนี้ (เหลือ ${room.toLocaleString("th-TH")} บาท)`);
     doc.amount = Math.round(amount);

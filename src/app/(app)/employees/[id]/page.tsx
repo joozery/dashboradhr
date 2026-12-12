@@ -82,7 +82,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
         </div>
         <dl className={s.stats}>
           <div className={s.stat}><dt><CalendarDays size={15} />อายุงาน</dt><dd>{tenure(e.startDate)}</dd><small>เริ่มงาน {e.startDate}</small></div>
-          <div className={s.stat}><dt><Wallet size={15} />รายได้ต่อเดือน</dt><dd>{showSalary ? `฿${baht(e.salary + e.positionAllowance)}` : MASK}</dd><small>เงินเดือน + ค่าตำแหน่ง</small></div>
+          <div className={s.stat}><dt><Wallet size={15} />รายได้ต่อเดือน</dt><dd>{showSalary ? `฿${baht(e.salary)}` : MASK}</dd><small>เงินเดือน</small></div>
           <div className={s.stat}><dt><Clock3 size={15} />มาทำงาน 14 วันล่าสุด</dt><dd>{present} วัน</dd><small>สาย {count("late")} · ไม่พบการลงเวลา {count("missing")}</small></div>
           <div className={s.stat}><dt><Plane size={15} />ลาปีนี้</dt><dd>{leaveUsed} วัน</dd><small>นับเฉพาะที่อนุมัติแล้ว</small></div>
         </dl>
@@ -144,9 +144,8 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
           <Card title="เงินเดือนและบัญชี">
             <DescriptionList items={[
               { label: "เงินเดือน", value: showSalary ? `฿${baht(e.salary)}` : MASK },
-              { label: "ค่าตำแหน่ง", value: showSalary ? `฿${baht(e.positionAllowance)}` : MASK },
               { label: "เบี้ยขยัน", value: showSalary ? `฿${baht(e.diligenceAllowance ?? 0)}` : MASK },
-              { label: "รวมต่อเดือน", value: <strong>{showSalary ? `฿${baht(e.salary + e.positionAllowance + (e.diligenceAllowance ?? 0))}` : MASK}</strong> },
+              { label: "รวมต่อเดือน", value: <strong>{showSalary ? `฿${baht(e.salary + (e.diligenceAllowance ?? 0))}` : MASK}</strong> },
               { label: "บัญชีรับเงินเดือน", value: bank },
             ]} />
           </Card>
