@@ -22,6 +22,8 @@ export type EmployeeRecordDoc = { _id: string; employee: string; kind: RecordKin
 /** Company news shown to every employee in the app (home card + notifications). */
 export type AnnouncementDoc = { _id: string; title: string; body: string; createdBy: string; createdAt: string };
 /** Saved AI output so a page load never spends an API call. _id = `${kind}:${key}` (e.g. "perf:e1:2026-12", "payroll:2026-12"). */
+/** One AI chat per user (history kept 30 days). Assistant messages are stored with employee codes, names are added only when shown. */
+export type AiChatDoc = { _id: string; user: string; title: string; messages: { role: "user" | "assistant"; content: string; at: string }[]; createdAt: string; updatedAt: string };
 export type AiReportDoc = { _id: string; kind: "perf" | "payroll"; text: string; provider: string; model: string; createdAt: string; createdBy: string };
 export type PushTokenDoc = { _id: string; employee: string; platform: "ios" | "android"; updatedAt: string };
 export type BranchDoc = { _id: string; name: string; commissionRate: number };
@@ -153,6 +155,7 @@ export async function collections() {
     tasks: db.collection<TaskDoc>("tasks"),
     pushTokens: db.collection<PushTokenDoc>("pushTokens"),
     aiReports: db.collection<AiReportDoc>("aiReports"),
+    aiChats: db.collection<AiChatDoc>("aiChats"),
     announcements: db.collection<AnnouncementDoc>("announcements"),
     employeeRecords: db.collection<EmployeeRecordDoc>("employeeRecords"),
     dailyReports: db.collection<DailyReportDoc>("dailyReports"),

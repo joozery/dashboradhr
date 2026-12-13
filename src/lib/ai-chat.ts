@@ -59,6 +59,13 @@ export async function chatContext(canSeePay: boolean) {
   return { text, codeName };
 }
 
+/** code → full name for every employee (also ex-employees), used to show names in stored answers. */
+export async function employeeNames() {
+  const { employees } = await collections();
+  const rows = await employees.find({}, { projection: { code: 1, prefix: 1, firstName: 1, lastName: 1 } }).toArray();
+  return new Map(rows.map((e) => [e.code, `${e.prefix}${e.firstName} ${e.lastName}`]));
+}
+
 /** Puts real names next to employee codes in the model's answer (done after the call, so names never reach the provider). */
 export function nameCodes(answer: string, codeName: Map<string, string>) {
   const codes = [...codeName.keys()].sort((a, b) => b.length - a.length);
