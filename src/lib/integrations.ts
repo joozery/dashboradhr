@@ -5,7 +5,7 @@ import { decryptSecret } from "./secrets";
 export const AI_PROVIDERS = {
   anthropic: { label: "Anthropic (Claude)", defaultModel: "claude-sonnet-5-5", keyHint: "sk-ant-…" },
   openai: { label: "OpenAI", defaultModel: "gpt-4o-mini", keyHint: "sk-…" },
-  gemini: { label: "Google Gemini", defaultModel: "gemini-2.0-flash", keyHint: "AIza…" },
+  gemini: { label: "Google Gemini", defaultModel: "gemini-3.8-flash", keyHint: "AIza…" },
 } as const;
 export type AiProvider = keyof typeof AI_PROVIDERS;
 export const isAiProvider = (v: unknown): v is AiProvider => typeof v === "string" && v in AI_PROVIDERS;
