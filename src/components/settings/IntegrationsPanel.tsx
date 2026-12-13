@@ -12,7 +12,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 type Provider = { id: string; label: string; keyHint: string; defaultModel: string; saved?: { mask: string; model: string; updatedAt: string } };
 export type IntegrationsView = {
   providers: Provider[]; active?: string; limit: number; used: number;
-  fcm?: { projectId: string; clientEmail: string }; apns?: { keyId: string; teamId: string; bundleId: string; sandbox: boolean }; scanners: { id: string; name: string; lastSeen?: string; sn?: string }[]; origin: string;
+  fcm?: { projectId: string; clientEmail: string }; apns?: { keyId: string; teamId: string; bundleId: string; sandbox: boolean }; scanners: { id: string; name: string; lastSeen?: string; sn?: string; branchId?: string }[]; branches: { id: string; name: string }[]; origin: string;
 };
 
 function useAct() {
@@ -59,6 +59,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
   const [scanName, setScanName] = useState("");
   const [zkName, setZkName] = useState("");
   const [zkSn, setZkSn] = useState("");
+  const [zkBranch, setZkBranch] = useState("");
   const [newSecret, setNewSecret] = useState<{ id: string; secret: string } | null>(null);
   const configured = view.providers.filter((p) => p.saved);
 
@@ -108,7 +109,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
         <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Endpoint: <code>{view.origin}/api/scanner</code> · วิธีเรียกดูที่คู่มือท้ายหน้า</p>
         {view.scanners.map((d) => (
           <div key={d.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderTop: "1px solid var(--border)" }}>
-            <strong>{d.name}</strong><code style={{ fontSize: 12 }}>{d.sn ? `ZKTeco · SN ${d.sn}` : d.id}</code>
+            <strong>{d.name}</strong><code style={{ fontSize: 12 }}>{d.sn ? `ZKTeco · SN ${d.sn}` : d.id}</code>{d.branchId && <span className="muted" style={{ fontSize: 13 }}>สาขา{view.branches.find((b) => b.id === d.branchId)?.name ?? "?"}</span>}
             <span className="muted" style={{ fontSize: 13 }}>{d.lastSeen ? `ใช้ล่าสุด ${d.lastSeen.slice(0, 16).replace("T", " ")}` : "ยังไม่เคยเชื่อมต่อ"}</span>
             <span style={{ marginLeft: "auto" }}><Button variant="ghost" size="sm" disabled={pending} onClick={async () => { if (await confirm({ title: `ลบเครื่อง "${d.name}"?`, description: "เครื่องนี้จะส่งข้อมูลเข้าระบบไม่ได้อีก", confirmLabel: "ลบ", tone: "danger" })) run(() => removeScanner(d.id)); }}>ลบ</Button></span>
           </div>
@@ -120,7 +121,13 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
         <div style={{ display: "flex", gap: 8, alignItems: "end", marginTop: 12, flexWrap: "wrap" }}>
           <Field label="เครื่อง ZKTeco (ชื่อ)"><Input value={zkName} onChange={(e) => setZkName(e.target.value)} placeholder="เช่น SpeedFace สาขาลาดพร้าว" /></Field>
           <Field label="Serial Number ของเครื่อง"><Input value={zkSn} onChange={(e) => setZkSn(e.target.value)} placeholder="เช่น CKPG123456789" /></Field>
-          <Button disabled={pending || !zkName.trim() || !zkSn.trim()} onClick={() => run(() => addZkDevice(zkName, zkSn), () => { setZkName(""); setZkSn(""); })}>เพิ่มเครื่อง ZKTeco</Button>
+          <Field label="สาขาที่ติดตั้ง">
+            <select value={zkBranch} onChange={(e) => setZkBranch(e.target.value)} style={{ height: 36, borderRadius: 8, padding: "0 8px", border: "1px solid var(--border)" }}>
+              <option value="">— ไม่ระบุ —</option>
+              {view.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </Field>
+          <Button disabled={pending || !zkName.trim() || !zkSn.trim()} onClick={() => run(() => addZkDevice(zkName, zkSn, zkBranch), () => { setZkName(""); setZkSn(""); setZkBranch(""); })}>เพิ่มเครื่อง ZKTeco</Button>
         </div>
         {newSecret && (
           <p style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--warning-bg, #fff6d6)", wordBreak: "break-all" }}>

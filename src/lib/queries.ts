@@ -17,6 +17,8 @@ export type AttendanceRow = {
   status: AttendanceStatus;
   lateMinutes: number; // minutes after SHIFT_START (0 if on time or absent)
   workedMinutes: number | null; // null until the employee has checked out
+  inVia?: string; // scanner (branch · device) the check-in / check-out came from
+  outVia?: string;
 };
 
 const minutesOf = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
@@ -52,6 +54,8 @@ export async function getAttendance(date: string) {
       checkIn: p ? bangkokTime(p.checkIn) : null,
       checkOut: p?.checkOut ? bangkokTime(p.checkOut) : null,
       status,
+      inVia: p?.inVia,
+      outVia: p?.outVia,
       lateMinutes: p ? Math.max(0, minutesOf(bangkokTime(p.checkIn)) - minutesOf(employee.shiftStart ?? shiftStart)) : 0,
       workedMinutes: p?.checkOut ? Math.max(0, Math.round((new Date(p.checkOut).getTime() - new Date(p.checkIn).getTime()) / 60000)) : null,
     };

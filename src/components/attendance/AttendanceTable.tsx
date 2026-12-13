@@ -14,7 +14,7 @@ export function AttendanceTable({ rows, isToday }: { rows: AttendanceRow[]; isTo
         <tr><th>พนักงาน</th><th data-priority="low">สาขา</th><th>เข้างาน</th><th>ออกงาน</th><th data-priority="low">ชั่วโมงทำงาน</th><th>สถานะ</th></tr>
       </thead>
       <tbody>
-        {rows.map(({ employee: e, branch, checkIn, checkOut, status, lateMinutes, workedMinutes }) => (
+        {rows.map(({ employee: e, branch, checkIn, checkOut, status, lateMinutes, workedMinutes, inVia, outVia }) => (
           <tr key={e._id}>
             <td>
               <div className={s.person}>
@@ -28,11 +28,12 @@ export function AttendanceTable({ rows, isToday }: { rows: AttendanceRow[]; isTo
                 <div className={s.time}>
                   <strong className={status === "late" ? s.late : undefined}>{checkIn}</strong>
                   {status === "late" && <span className={s.lateNote}>สาย {duration(lateMinutes)}</span>}
+                  {inVia && <span className={s.sub}>{inVia}</span>}
                 </div>
               ) : <span className={s.none}>–</span>}
             </td>
             <td data-label="ออกงาน">
-              {checkOut ? <strong>{checkOut}</strong>
+              {checkOut ? <div className={s.time}><strong>{checkOut}</strong>{outVia && <span className={s.sub}>{outVia}</span>}</div>
                 : checkIn && isToday ? <span className={s.working}><i />ยังอยู่ที่ทำงาน</span>
                 : <span className={s.none}>–</span>}
             </td>

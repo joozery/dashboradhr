@@ -89,17 +89,18 @@ export async function addScanner(name: string): Promise<R & { secret?: string; i
 }
 
 /** Registers a ZKTeco device that pushes over ADMS. Trusted by serial number (shown on the device: Menu › System Info › Device Info). */
-export async function addZkDevice(name: string, sn: string): Promise<R> {
+export async function addZkDevice(name: string, sn: string, branchId: string): Promise<R> {
   await requireUser(["executive"]);
   const n = name.trim().slice(0, 60);
   const serial = sn.trim();
   if (!n) return err("กรุณาตั้งชื่อเครื่อง เช่น เครื่องสแกนสาขาลาดพร้าว");
   if (!/^[A-Za-z0-9]{6,30}$/.test(serial)) return err("Serial Number ไม่ถูกต้อง (ตัวอักษร/ตัวเลข 6-30 ตัว ดูได้ที่เมนู ข้อมูลเครื่อง)");
+  if (branchId && !(await (await collections()).branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return err("ไม่พบสาขา");
   const doc = await getIntegrations();
   if ((doc.scanners?.length ?? 0) >= 20) return err("เพิ่มเครื่องได้สูงสุด 20 เครื่อง");
   if (doc.scanners?.some((d) => d.sn?.toLowerCase() === serial.toLowerCase())) return err("Serial Number นี้ลงทะเบียนแล้ว");
   const id = `sc${randomBytes(4).toString("hex")}`;
-  await patch({ scanners: [...(doc.scanners ?? []), { id, name: n, sn: serial, secretHash: "", createdAt: new Date().toISOString() }] });
+  await patch({ scanners: [...(doc.scanners ?? []), { id, name: n, sn: serial, ...(branchId ? { branchId } : {}), secretHash: "", createdAt: new Date().toISOString() }] });
   await audit("integration.save", `scanner:${id}`, `${n} · ZKTeco ${serial}`);
   return ok("เพิ่มเครื่อง ZKTeco แล้ว ตั้งค่า Cloud Server ที่เครื่องตามคู่มือด้านล่าง");
 }

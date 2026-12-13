@@ -10,7 +10,7 @@ export const AI_PROVIDERS = {
 export type AiProvider = keyof typeof AI_PROVIDERS;
 export const isAiProvider = (v: unknown): v is AiProvider => typeof v === "string" && v in AI_PROVIDERS;
 
-export type ScannerDevice = { id: string; name: string; secretHash: string; createdAt: string; lastSeen?: string; sn?: string };
+export type ScannerDevice = { id: string; name: string; secretHash: string; createdAt: string; lastSeen?: string; sn?: string; branchId?: string };
 /** Stored in settings as _id "integrations". Keys are always encrypted (see secrets.ts); the UI only ever gets masks. */
 export type IntegrationsDoc = {
   _id: "integrations";

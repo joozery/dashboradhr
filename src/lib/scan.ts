@@ -35,15 +35,15 @@ export async function recordScan(codeRaw: string, at: Date, device: { id: string
   const existing = await punches.findOne({ employee: employee._id, date });
   let kind: "check-in" | "check-out" | "duplicate";
   if (!existing) {
-    await punches.insertOne({ employee: employee._id, date, checkIn: iso, checkOut: null });
+    await punches.insertOne({ employee: employee._id, date, checkIn: iso, checkOut: null, inVia: device.name });
     kind = "check-in";
   } else {
     const t = at.getTime();
     const inT = new Date(existing.checkIn).getTime();
     const outT = existing.checkOut ? new Date(existing.checkOut).getTime() : undefined;
     if (Math.abs(t - inT) < DUPLICATE_MS || (outT !== undefined && Math.abs(t - outT) < DUPLICATE_MS)) kind = "duplicate";
-    else if (t < inT) { await punches.updateOne({ _id: existing._id } as never, { $set: { checkIn: iso, ...(outT === undefined ? { checkOut: existing.checkIn } : {}) } }); kind = "check-in"; }
-    else if (outT === undefined || t > outT) { await punches.updateOne({ _id: existing._id } as never, { $set: { checkOut: iso } }); kind = "check-out"; }
+    else if (t < inT) { await punches.updateOne({ _id: existing._id } as never, { $set: { checkIn: iso, inVia: device.name, ...(outT === undefined ? { checkOut: existing.checkIn, ...(existing.inVia ? { outVia: existing.inVia } : {}) } : {}) } }); kind = "check-in"; }
+    else if (outT === undefined || t > outT) { await punches.updateOne({ _id: existing._id } as never, { $set: { checkOut: iso, outVia: device.name } }); kind = "check-out"; }
     else kind = "duplicate";
   }
   if (kind !== "duplicate") await audit("scanner.punch", code, `${device.name} · ${kind} ${iso}`, { id: `scanner:${device.id}`, name: device.name });

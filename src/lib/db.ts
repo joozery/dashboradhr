@@ -63,7 +63,7 @@ export type EmployeeDoc = {
 /** Projection that leaves out national ID, bank account and password hash. */
 export const EMPLOYEE_SAFE = { emergencyName: 0, emergencyPhone: 0, emergencyRelation: 0, idCard: 0, bankAccount: 0, passwordHash: 0, documents: 0 } as const;
 /** Written by the employee app. `employee` is the EmployeeDoc _id; timestamps are ISO strings. */
-export type PunchDoc = { employee: string; date: string; checkIn: string; checkOut: string | null };
+export type PunchDoc = { employee: string; date: string; checkIn: string; checkOut: string | null; inVia?: string; outVia?: string }; // inVia/outVia: scanner label (branch · device name) when scanned on a machine
 
 export type LeaveDoc = {
   _id: string;
