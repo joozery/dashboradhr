@@ -15,6 +15,12 @@
 
 .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--ink); font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; }
 
+/* Desktop: the menu scrolls inside the sidebar when it is taller than the screen (side padding keeps the active marker visible). */
+@media (min-width: 901px) {
+  .nav { flex: 1; min-height: 0; overflow-y: auto; align-content: start; margin-inline: -14px; padding-inline: 14px; scrollbar-width: thin; scrollbar-color: #2b2f37 transparent; }
+  :global([data-sidebar="collapsed"]) .nav { margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; }
+}
+
 @media (max-width: 900px) {
   .sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
   .brand { padding: 0; border: 0; margin: 0; } .brand img { width: 120px; } .product { display: none; }
