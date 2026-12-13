@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarHeart, Banknote, FileSpreadsheet, CalendarOff, FileText, LayoutDashboard, ClipboardList, FileSignature, Megaphone, Settings, ScrollText, Users } from "lucide-react";
+import { CalendarCheck, CalendarHeart, Banknote, FileSpreadsheet, CalendarOff, FileText, LayoutDashboard, ClipboardList, FileSignature, Megaphone, Settings, ScrollText, Users, Fingerprint } from "lucide-react";
 import { cx } from "@/lib/cx";
 import s from "./Sidebar.module.css";
 
@@ -18,6 +18,7 @@ const items = [
   { href: "/reports", label: "รายงาน Excel", icon: FileSpreadsheet },
   { href: "/documents", label: "เอกสาร / หัวกระดาษ", icon: FileSignature },
   { href: "/announcements", label: "ข่าวสาร", icon: Megaphone },
+  { href: "/scanners", label: "เครื่องสแกน", icon: Fingerprint },
   { href: "/holidays", label: "วันหยุดบริษัท", icon: CalendarHeart },
   { href: "/settings", label: "ตั้งค่า", icon: Settings },
 ];

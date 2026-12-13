@@ -118,17 +118,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <Field label="ชื่อเครื่องใหม่"><Input value={scanName} onChange={(e) => setScanName(e.target.value)} placeholder="เช่น เครื่องสแกนสาขาลาดพร้าว" /></Field>
           <Button disabled={pending || !scanName.trim()} onClick={() => { void (async () => { const r = await addScanner(scanName); if (r.error) toast.error("ไม่สำเร็จ", r.error); else { setNewSecret({ id: r.id!, secret: r.secret! }); setScanName(""); toast.success(r.message ?? ""); } })(); }}>เพิ่มเครื่อง</Button>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "end", marginTop: 12, flexWrap: "wrap" }}>
-          <Field label="เครื่อง ZKTeco (ชื่อ)"><Input value={zkName} onChange={(e) => setZkName(e.target.value)} placeholder="เช่น SpeedFace สาขาลาดพร้าว" /></Field>
-          <Field label="Serial Number ของเครื่อง"><Input value={zkSn} onChange={(e) => setZkSn(e.target.value)} placeholder="เช่น CKPG123456789" /></Field>
-          <Field label="สาขาที่ติดตั้ง">
-            <Select value={zkBranch} onChange={(e) => setZkBranch(e.target.value)} aria-label="สาขาที่ติดตั้ง">
-              <option value="">— ไม่ระบุ —</option>
-              {view.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </Select>
-          </Field>
-          <Button disabled={pending || !zkName.trim() || !zkSn.trim()} onClick={() => run(() => addZkDevice(zkName, zkSn, zkBranch), () => { setZkName(""); setZkSn(""); setZkBranch(""); })}>เพิ่มเครื่อง ZKTeco</Button>
-        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>เครื่อง ZKTeco (ลายนิ้วมือ/ใบหน้า) จัดการที่เมนู <a href="/scanners"><strong>เครื่องสแกน</strong></a> ทางซ้าย</p>
         {newSecret && (
           <p style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--warning-bg, #fff6d6)", wordBreak: "break-all" }}>
             รหัสเครื่อง (แสดงครั้งเดียว): <code>{newSecret.id}.{newSecret.secret}</code>
