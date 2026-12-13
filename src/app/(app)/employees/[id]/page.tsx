@@ -71,15 +71,15 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
               {e.phone && <li><Phone size={14} />{e.phone}</li>}
             </ul>
           </div>
-          {isHr && (
-            <div className={s.action}>
+        </div>
+      {isHr && (
+            <div className={s.toolbar}>
               <PhotoUpload employeeId={e._id} />
               <ButtonLink href={`/employees/${e._id}/edit`} variant="secondary"><Pencil size={16} />แก้ไขข้อมูล</ButtonLink>
               <ResetPasswordDialog id={e._id} code={e.code} name={`${e.firstName} ${e.lastName}`} />
               <ToggleActiveButton id={e._id} active={e.active} />
             </div>
-          )}
-        </div>
+      )}
         <dl className={s.stats}>
           <div className={s.stat}><dt><CalendarDays size={15} />อายุงาน</dt><dd>{tenure(e.startDate)}</dd><small>เริ่มงาน {e.startDate}</small></div>
           <div className={s.stat}><dt><Wallet size={15} />รายได้ต่อเดือน</dt><dd>{showSalary ? `฿${baht(e.salary)}` : MASK}</dd><small>เงินเดือน</small></div>
@@ -102,6 +102,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
             <Card title="ข้อมูลการทำงาน">
               <DescriptionList items={[
                 { label: "รหัสพนักงาน", value: e.code },
+                { label: "รหัสในเครื่องสแกน", value: e.scanId },
                 { label: "ตำแหน่ง", value: e.position },
                 { label: "แผนก", value: e.department },
                 { label: "สาขา", value: branch?.name },
