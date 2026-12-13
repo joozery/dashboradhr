@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { addScanner, removeAiProvider, removeApns, removeFcm, saveApns, removeScanner, saveAiProvider, saveFcm, setAiOptions } from "@/app/(app)/settings/integrations-actions";
+import { addScanner, addZkDevice, removeAiProvider, removeApns, removeFcm, saveApns, removeScanner, saveAiProvider, saveFcm, setAiOptions } from "@/app/(app)/settings/integrations-actions";
 import { useConfirm, useToast } from "@/components/feedback/FeedbackProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 type Provider = { id: string; label: string; keyHint: string; defaultModel: string; saved?: { mask: string; model: string; updatedAt: string } };
 export type IntegrationsView = {
   providers: Provider[]; active?: string; limit: number; used: number;
-  fcm?: { projectId: string; clientEmail: string }; apns?: { keyId: string; teamId: string; bundleId: string; sandbox: boolean }; scanners: { id: string; name: string; lastSeen?: string }[]; origin: string;
+  fcm?: { projectId: string; clientEmail: string }; apns?: { keyId: string; teamId: string; bundleId: string; sandbox: boolean }; scanners: { id: string; name: string; lastSeen?: string; sn?: string }[]; origin: string;
 };
 
 function useAct() {
@@ -57,6 +57,8 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
   const [fcm, setFcm] = useState("");
   const [ap, setAp] = useState({ p8: "", keyId: view.apns?.keyId ?? "", teamId: view.apns?.teamId ?? "", bundleId: view.apns?.bundleId ?? "com.tyrespace.hr", sandbox: view.apns?.sandbox ?? false });
   const [scanName, setScanName] = useState("");
+  const [zkName, setZkName] = useState("");
+  const [zkSn, setZkSn] = useState("");
   const [newSecret, setNewSecret] = useState<{ id: string; secret: string } | null>(null);
   const configured = view.providers.filter((p) => p.saved);
 
@@ -106,7 +108,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
         <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>Endpoint: <code>{view.origin}/api/scanner</code> · วิธีเรียกดูที่คู่มือท้ายหน้า</p>
         {view.scanners.map((d) => (
           <div key={d.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderTop: "1px solid var(--border)" }}>
-            <strong>{d.name}</strong><code style={{ fontSize: 12 }}>{d.id}</code>
+            <strong>{d.name}</strong><code style={{ fontSize: 12 }}>{d.sn ? `ZKTeco · SN ${d.sn}` : d.id}</code>
             <span className="muted" style={{ fontSize: 13 }}>{d.lastSeen ? `ใช้ล่าสุด ${d.lastSeen.slice(0, 16).replace("T", " ")}` : "ยังไม่เคยเชื่อมต่อ"}</span>
             <span style={{ marginLeft: "auto" }}><Button variant="ghost" size="sm" disabled={pending} onClick={async () => { if (await confirm({ title: `ลบเครื่อง "${d.name}"?`, description: "เครื่องนี้จะส่งข้อมูลเข้าระบบไม่ได้อีก", confirmLabel: "ลบ", tone: "danger" })) run(() => removeScanner(d.id)); }}>ลบ</Button></span>
           </div>
@@ -115,13 +117,25 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <Field label="ชื่อเครื่องใหม่"><Input value={scanName} onChange={(e) => setScanName(e.target.value)} placeholder="เช่น เครื่องสแกนสาขาลาดพร้าว" /></Field>
           <Button disabled={pending || !scanName.trim()} onClick={() => { void (async () => { const r = await addScanner(scanName); if (r.error) toast.error("ไม่สำเร็จ", r.error); else { setNewSecret({ id: r.id!, secret: r.secret! }); setScanName(""); toast.success(r.message ?? ""); } })(); }}>เพิ่มเครื่อง</Button>
         </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "end", marginTop: 12, flexWrap: "wrap" }}>
+          <Field label="เครื่อง ZKTeco (ชื่อ)"><Input value={zkName} onChange={(e) => setZkName(e.target.value)} placeholder="เช่น SpeedFace สาขาลาดพร้าว" /></Field>
+          <Field label="Serial Number ของเครื่อง"><Input value={zkSn} onChange={(e) => setZkSn(e.target.value)} placeholder="เช่น CKPG123456789" /></Field>
+          <Button disabled={pending || !zkName.trim() || !zkSn.trim()} onClick={() => run(() => addZkDevice(zkName, zkSn), () => { setZkName(""); setZkSn(""); })}>เพิ่มเครื่อง ZKTeco</Button>
+        </div>
         {newSecret && (
           <p style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--warning-bg, #fff6d6)", wordBreak: "break-all" }}>
             รหัสเครื่อง (แสดงครั้งเดียว): <code>{newSecret.id}.{newSecret.secret}</code>
           </p>
         )}
         <details style={{ marginTop: 12 }}>
-          <summary>คู่มือเชื่อมต่อ</summary>
+          <summary>คู่มือเชื่อมต่อเครื่อง ZKTeco (ADMS / Push)</summary>
+          <pre style={{ fontSize: 12, whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{`1) ลงทะเบียนเครื่องด้านบนด้วย Serial Number (เมนูเครื่อง › System Info › Device Info)
+2) ที่เครื่อง: เมนู COMM. › Cloud Server Setting
+   Server Address = 187.77.129.183   Server Port = 80   (ใช้ HTTP ไม่ใช่ HTTPS) เปิด Proxy = ปิด
+3) ลงทะเบียนนิ้ว/ใบหน้าในเครื่องโดยตั้ง User ID = รหัสพนักงานในระบบ (หรือเลขท้ายของรหัส เช่น EMP012 ใช้ 12 ได้ ถ้าไม่ซ้ำกัน)
+4) ตั้งเวลาเครื่องให้ตรง (เขตเวลา UTC+7) แล้วสแกนทดสอบ ดูคอลัมน์ "ใช้ล่าสุด" ด้านบน
+เข้างาน = สแกนครั้งแรกของวัน ออกงาน = สแกนล่าสุดของวัน ส่งซ้ำภายใน 2 นาทีระบบข้ามให้`}</pre>
+          <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>ส่วนล่างเป็นวิธีเชื่อมต่อแบบ HTTP API ทั่วไป (สำหรับเครื่องหรือบริดจ์อื่น)</p>
           <pre style={{ fontSize: 12, whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{`ส่งเวลาสแกนแต่ละครั้งเป็น POST ไปที่ ${view.origin}/api/scanner
 Header:  X-Device-Key: <รหัสเครื่อง ที่แสดงตอนสร้าง>
 Body JSON: {"employeeCode":"EMP001","timestamp":"2026-12-08T08:31:00+07:00"}   (timestamp ไม่ใส่ = เวลาปัจจุบัน)
