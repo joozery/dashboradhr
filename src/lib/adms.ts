@@ -14,7 +14,7 @@ export async function admsDevice(request: Request) {
   const { settings } = await collections();
   await settings.updateOne({ _id: "integrations" }, { $set: { "scanners.$[d].lastSeen": new Date().toISOString() } } as never, { arrayFilters: [{ "d.id": device.id }] });
   const branch = device.branchId ? await (await collections()).branches.findOne({ _id: device.branchId }, { projection: { name: 1 } }) : null;
-  return { id: device.id, name: branch ? `${branch.name} · ${device.name}` : device.name };
+  return { id: device.id, name: branch ? `${branch.name} · ${device.name}` : device.name, branchId: device.branchId };
 }
 
 /** "2026-12-08 08:31:00" in the device's local time (Thailand) → Date. */

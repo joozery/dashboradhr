@@ -53,8 +53,9 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
 
   if (scanId && !/^\d{1,9}$/.test(scanId)) return { error: "รหัสในเครื่องสแกนต้องเป็นตัวเลข 1-9 หลัก" };
   if (scanId) {
-    const clash = await (await collections()).employees.findOne({ scanId, _id: { $ne: text(f, "id") } }, { projection: { firstName: 1 } });
-    if (clash) return { error: `รหัสในเครื่องสแกน ${scanId} ถูกใช้โดย ${clash.firstName} แล้ว` };
+    // Every scanner counts its own User IDs from 1, so the same ID may repeat across branches but not within one.
+    const clash = await (await collections()).employees.findOne({ scanId, branchId, _id: { $ne: text(f, "id") } }, { projection: { firstName: 1 } });
+    if (clash) return { error: `รหัสในเครื่องสแกน ${scanId} ถูกใช้โดย ${clash.firstName} ในสาขานี้แล้ว (ต่างสาขาใช้เลขซ้ำได้)` };
   }
   const { branches } = await collections();
   if (!(await branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return { error: "ไม่พบสาขานี้" };

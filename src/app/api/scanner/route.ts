@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { employeeCode?: unknown; timestamp?: unknown } | null;
   const code = typeof body?.employeeCode === "string" ? body.employeeCode : "";
   const at = typeof body?.timestamp === "string" ? new Date(body.timestamp) : new Date();
-  const result = await recordScan(code, at, { id, name: device.name });
+  const result = await recordScan(code, at, { id, name: device.name, branchId: device.branchId });
   const { settings } = await collections();
   await settings.updateOne({ _id: "integrations" }, { $set: { [`scanners.$[d].lastSeen`]: new Date().toISOString() } } as never, { arrayFilters: [{ "d.id": id }] });
   return result.ok ? json({ ok: true, kind: result.kind }) : json({ ok: false, error: result.error }, result.status);
