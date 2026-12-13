@@ -131,7 +131,7 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <summary>คู่มือเชื่อมต่อเครื่อง ZKTeco (ADMS / Push)</summary>
           <pre style={{ fontSize: 12, whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{`1) ลงทะเบียนเครื่องด้านบนด้วย Serial Number (เมนูเครื่อง › System Info › Device Info)
 2) ที่เครื่อง: เมนู COMM. › Cloud Server Setting
-   Server Address = 187.77.129.183   Server Port = 80   (ใช้ HTTP ไม่ใช่ HTTPS) เปิด Proxy = ปิด
+   Server Address = 187.77.129.183   Server Port = 8099   (ใช้ HTTP ไม่ใช่ HTTPS) เปิด Proxy = ปิด
 3) ลงทะเบียนนิ้ว/ใบหน้าในเครื่องโดยตั้ง User ID = รหัสพนักงานในระบบ (หรือเลขท้ายของรหัส เช่น EMP012 ใช้ 12 ได้ ถ้าไม่ซ้ำกัน)
 4) ตั้งเวลาเครื่องให้ตรง (เขตเวลา UTC+7) แล้วสแกนทดสอบ ดูคอลัมน์ "ใช้ล่าสุด" ด้านบน
 เข้างาน = สแกนครั้งแรกของวัน ออกงาน = สแกนล่าสุดของวัน ส่งซ้ำภายใน 2 นาทีระบบข้ามให้`}</pre>
