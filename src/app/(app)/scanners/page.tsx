@@ -25,7 +25,7 @@ export default async function ScannersPage() {
     const branch = branchList.find((b) => b._id === d.branchId)?.name ?? "";
     const label = branch ? `${branch} · ${d.name}` : d.name;
     return {
-      id: d.id, name: d.name, sn: d.sn, kind: d.sn ? "zkteco" : "api", branch, lastSeen: d.lastSeen,
+      id: d.id, name: d.name, sn: d.sn, branchId: d.branchId, kind: d.sn ? "zkteco" : "api", branch, lastSeen: d.lastSeen,
       todayScans: todays.reduce((n, p) => n + (p.inVia === label ? 1 : 0) + (p.outVia === label && p.checkOut !== p.checkIn ? 1 : 0), 0),
       online: d.lastSeen ? now - new Date(d.lastSeen).getTime() < 15 * 60_000 : false,
     };

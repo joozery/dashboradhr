@@ -105,6 +105,25 @@ export async function addZkDevice(name: string, sn: string, branchId: string): P
   return ok("เพิ่มเครื่อง ZKTeco แล้ว ตั้งค่า Cloud Server ที่เครื่องตามคู่มือด้านล่าง");
 }
 
+/** Renames a scanner and/or moves it to another branch. Scans already recorded keep the label they were stored with. */
+export async function updateScanner(id: string, name: string, branchId: string): Promise<R> {
+  await requireUser(["executive"]);
+  const n = name.trim().slice(0, 60);
+  if (!n) return err("กรุณาตั้งชื่อเครื่อง");
+  if (branchId && !(await (await collections()).branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return err("ไม่พบสาขา");
+  const doc = await getIntegrations();
+  const list = doc.scanners ?? [];
+  if (!list.some((d) => d.id === id)) return err("ไม่พบเครื่อง");
+  await patch({ scanners: list.map((d) => {
+    if (d.id !== id) return d;
+    const { branchId: _old, ...rest } = d;
+    void _old;
+    return { ...rest, name: n, ...(branchId ? { branchId } : {}) };
+  }) });
+  await audit("integration.save", `scanner:${id}`, `แก้ไขเครื่อง ${n}${branchId ? ` · สาขา ${branchId}` : ""}`);
+  return ok("บันทึกการแก้ไขเครื่องแล้ว");
+}
+
 export async function removeScanner(id: string): Promise<R> {
   await requireUser(["executive"]);
   const doc = await getIntegrations();
