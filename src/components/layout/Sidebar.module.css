@@ -17,7 +17,8 @@
 
 /* Desktop: the menu scrolls inside the sidebar when it is taller than the screen (side padding keeps the active marker visible). */
 @media (min-width: 901px) {
-  .nav { flex: 1; min-height: 0; overflow-y: auto; align-content: start; margin-inline: -14px; padding-inline: 14px; scrollbar-width: thin; scrollbar-color: #2b2f37 transparent; }
+  .nav { flex: 1; min-height: 0; overflow-y: auto; align-content: start; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
   :global([data-sidebar="collapsed"]) .nav { margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; }
 }
 
