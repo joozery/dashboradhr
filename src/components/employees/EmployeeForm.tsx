@@ -17,7 +17,7 @@ const initial: EmployeeFormState = { error: "", saved: 0 };
 
 export type EmployeeFormValues = {
   id: string; code: string; prefix: string; firstName: string; lastName: string; nickname: string; phone: string; idCard: string;
-  shiftStart: string; shiftEnd: string; department: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string; position: string; branchId: string; startDate: string; dayOff: number; salary: number; diligenceAllowance: number; bankName: string; bankAccount: string;
+  shiftStart: string; shiftEnd: string; department: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string; position: string; branchId: string; startDate: string; dayOff: number; salary: number; diligenceAllowance: number; bankName: string; bankAccount: string; scanId: string;
 };
 
 /** Create (no `values`) or edit (`values`). Creating also sets the employee-app login; editing never touches it. */
@@ -60,6 +60,7 @@ export function EmployeeForm({ branches, values, successHref, cancelHref, hidePa
         <Field label="ตำแหน่ง"><Input name="position" defaultValue={v?.position ?? "พนักงานขาย"} maxLength={60} required /></Field>
         <Field label="เวลาเข้ากะ (เว้นว่าง = ตามค่าบริษัท)"><Input type="time" name="shiftStart" defaultValue={v?.shiftStart} /></Field>
         <Field label="เวลาออกกะ"><Input type="time" name="shiftEnd" defaultValue={v?.shiftEnd} /></Field>
+        <Field label="รหัสในเครื่องสแกน (User ID ตัวเลข)"><Input name="scanId" defaultValue={v?.scanId} inputMode="numeric" maxLength={9} placeholder="เช่น 1" /></Field>
         <Field label="แผนก"><Input name="department" defaultValue={v?.department} maxLength={60} /></Field>
         <Field label="สาขา"><Select name="branchId" defaultValue={v?.branchId}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label="วันเริ่มงาน"><DatePicker name="startDate" defaultValue={v?.startDate} required /></Field>

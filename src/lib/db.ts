@@ -50,6 +50,7 @@ export type EmployeeDoc = {
   passwordHash?: string; // employee-app login (username = code)
   mustChangePassword?: boolean;
   department?: string;
+  scanId?: string; // User ID on the fingerprint/face scanners (digits)
   pdpaConsent?: { version: string; at: string }; // accepted in the employee app
   shiftStart?: string; // personal shift overrides the company default in settings
   shiftEnd?: string;

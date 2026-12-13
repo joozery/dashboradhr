@@ -32,6 +32,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   const idCard = text(f, "idCard").replace(/[\s-]/g, "");
   const bankName = text(f, "bankName");
   const bankAccount = text(f, "bankAccount").replace(/[\s-]/g, "");
+  const scanId = text(f, "scanId");
 
   if (!["นาย", "นางสาว", "นาง"].includes(text(f, "prefix"))) return { error: "คำนำหน้าไม่ถูกต้อง" };
   if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60) return { error: "กรุณากรอกชื่อและนามสกุล" };
@@ -50,6 +51,11 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
   if (bankAccount && !/^\d{10,15}$/.test(bankAccount)) return { error: "เลขบัญชีต้องเป็นตัวเลข 10-15 หลัก" };
   if (bankAccount && !bankName) return { error: "กรุณาเลือกธนาคาร" };
 
+  if (scanId && !/^\d{1,9}$/.test(scanId)) return { error: "รหัสในเครื่องสแกนต้องเป็นตัวเลข 1-9 หลัก" };
+  if (scanId) {
+    const clash = await (await collections()).employees.findOne({ scanId, _id: { $ne: text(f, "id") } }, { projection: { firstName: 1 } });
+    if (clash) return { error: `รหัสในเครื่องสแกน ${scanId} ถูกใช้โดย ${clash.firstName} แล้ว` };
+  }
   const { branches } = await collections();
   if (!(await branches.findOne({ _id: branchId }, { projection: { _id: 1 } }))) return { error: "ไม่พบสาขานี้" };
 
@@ -57,7 +63,7 @@ async function parseEmployee(f: FormData): Promise<{ error: string } | { error?:
     fields: {
       prefix: text(f, "prefix"), firstName, lastName, nickname: text(f, "nickname").slice(0, 30), position: text(f, "position").slice(0, 60),
       branchId, startDate, salary, diligenceAllowance, phone: text(f, "phone").slice(0, 30), dayOff,
-      ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}),
+      ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}), ...(scanId ? { scanId } : {}),
       ...(shiftStart ? { shiftStart, shiftEnd } : {}), department: text(f, "department").slice(0, 60), emergencyName: text(f, "emergencyName").slice(0, 80), emergencyPhone: text(f, "emergencyPhone").slice(0, 30), emergencyRelation: text(f, "emergencyRelation").slice(0, 40),
     },
   };
@@ -98,14 +104,14 @@ export async function updateEmployee(prev: EmployeeFormState, formData: FormData
   const parsed = await parseEmployee(formData);
   if (parsed.error !== undefined) return fail(parsed.error);
 
-  const { idCard, bankName, bankAccount, shiftStart, shiftEnd, ...rest } = parsed.fields;
+  const { idCard, bankName, bankAccount, scanId, shiftStart, shiftEnd, ...rest } = parsed.fields;
   const { employees } = await collections();
   const before = await employees.findOne({ _id: id }, { projection: { salary: 1, diligenceAllowance: 1, position: 1 } });
   // Pay is untouched when the form has no pay fields, or when HR is not allowed to see/change it.
   if (before && (!formData.has("salary") || !(await canSeeSalary(user.role)))) { rest.salary = before.salary; rest.diligenceAllowance = before.diligenceAllowance ?? 0; }
   const result = await employees.updateOne({ _id: id }, {
-    $set: { ...rest, ...(shiftStart ? { shiftStart, shiftEnd } : {}), ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}) },
-    $unset: { ...(shiftStart ? {} : { shiftStart: "", shiftEnd: "" }), ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }) },
+    $set: { ...rest, ...(shiftStart ? { shiftStart, shiftEnd } : {}), ...(idCard ? { idCard } : {}), ...(bankName ? { bankName } : {}), ...(bankAccount ? { bankAccount } : {}), ...(scanId ? { scanId } : {}) },
+    $unset: { ...(shiftStart ? {} : { shiftStart: "", shiftEnd: "" }), ...(idCard ? {} : { idCard: "" }), ...(bankName ? {} : { bankName: "" }), ...(bankAccount ? {} : { bankAccount: "" }), ...(scanId ? {} : { scanId: "" }) },
   });
   if (result.matchedCount === 0) return fail("ไม่พบพนักงาน");
   if (before && (before.salary !== rest.salary || (before.diligenceAllowance ?? 0) !== (rest.diligenceAllowance ?? 0) || before.position !== rest.position)) {

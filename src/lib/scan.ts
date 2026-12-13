@@ -7,9 +7,11 @@ const DUPLICATE_MS = 2 * 60_000;
 
 export type ScanResult = { ok: true; kind: "check-in" | "check-out" | "duplicate" } | { ok: false; error: string; status: number };
 
-/** Finds the employee for a scanner user ID: the employee code, or (when unique) the code's digits, e.g. device PIN 12 → EMP012. */
+/** Finds the employee for a scanner user ID: the "scan ID" set on the employee, else the employee code, or (when unique) the code's digits, e.g. device PIN 12 → EMP012. */
 async function employeeForCode(code: string) {
   const { employees } = await collections();
+  const mapped = await employees.findOne({ scanId: code, active: true }, { projection: { _id: 1 } });
+  if (mapped) return mapped;
   const exact = await employees.findOne({ code, active: true }, { projection: { _id: 1 } });
   if (exact) return exact;
   if (!/^\d{1,9}$/.test(code)) return null;

@@ -32,7 +32,7 @@ export default async function ScannersPage() {
   });
   return (
     <>
-      <PageHeader title="เครื่องสแกนลายนิ้วมือ / ใบหน้า" description="เครื่อง ZKTeco ที่ส่งเวลาสแกนเข้าระบบอัตโนมัติ ตั้งค่าที่เครื่อง: Cloud Server = 187.77.129.183 พอร์ต 8099 (HTTP) และตั้ง User ID = รหัสพนักงาน" />
+      <PageHeader title="เครื่องสแกนลายนิ้วมือ / ใบหน้า" description="เครื่อง ZKTeco ที่ส่งเวลาสแกนเข้าระบบอัตโนมัติ ตั้งค่าที่เครื่อง: Cloud Server = 187.77.129.183 พอร์ต 8099 (HTTP) และตั้ง User ID เป็นตัวเลข แล้วใส่เลขเดียวกันที่ช่อง “รหัสในเครื่องสแกน” ในหน้าแก้ไขพนักงาน" />
       <StatGrid>
         <StatCard icon={Fingerprint} tone="brand" label="เครื่องทั้งหมด" value={`${rows.length} เครื่อง`} />
         <StatCard icon={Wifi} tone="success" label="ออนไลน์ (15 นาทีล่าสุด)" value={`${rows.filter((r) => r.online).length} เครื่อง`} />
