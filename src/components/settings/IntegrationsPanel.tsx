@@ -1,6 +1,5 @@
 "use client";
 
-import { Select } from "@/components/ui/Select";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addScanner, addZkDevice, removeAiProvider, removeApns, removeFcm, saveApns, removeScanner, saveAiProvider, saveFcm, setAiOptions } from "@/app/(app)/settings/integrations-actions";
