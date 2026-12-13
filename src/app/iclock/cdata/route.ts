@@ -16,11 +16,14 @@ export async function POST(request: Request) {
   const device = await admsDevice(request);
   if (!device) return text("UNKNOWN DEVICE", 403);
   if ((new URL(request.url).searchParams.get("table") ?? "").toUpperCase() !== "ATTLOG") return text("OK");
-  const lines = (await request.text()).split(/\r?\n/).map((l) => l.split("\t")).filter((c) => c.length >= 2 && c[0].trim());
+  const raw = await request.text();
+  console.log(`[adms] ${device.name} ATTLOG body: ${JSON.stringify(raw.slice(0, 600))}`);
+  const lines = raw.split(/\r?\n/).map((l) => l.split("\t")).filter((c) => c.length >= 2 && c[0].trim());
   const scans = lines.map((c) => ({ pin: c[0].trim(), at: admsTime(c[1]) })).filter((s) => !Number.isNaN(s.at.getTime())).sort((a, b) => a.at.getTime() - b.at.getTime());
   let n = 0;
   for (const s of scans) {
     const r = await recordScan(s.pin, s.at, device, 60 * 86400_000);
+    console.log(`[adms] pin=${s.pin} at=${s.at.toISOString()} → ${r.ok ? r.kind : `${r.status} ${r.error}`}`);
     // Unknown PINs or very old records are skipped but still acknowledged, otherwise the device would resend them forever.
     if (r.ok || r.status === 404 || r.status === 400) n++;
   }
