@@ -3,6 +3,7 @@ import { ScannersManager, type ScannerRow } from "@/components/scanners/Scanners
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatGrid } from "@/components/ui/StatGrid";
+import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { collections } from "@/lib/db";
 import { bangkokDate } from "@/lib/format";
@@ -12,6 +13,9 @@ export const metadata = { title: "เครื่องสแกน | HR Dashboa
 
 export default async function ScannersPage() {
   const me = await requireUser();
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
   const [doc, { branches, punches }] = await Promise.all([getIntegrations(), collections()]);
   const branchList = await branches.find().sort({ _id: 1 }).toArray();
   const today = bangkokDate();
@@ -21,7 +25,7 @@ export default async function ScannersPage() {
     const branch = branchList.find((b) => b._id === d.branchId)?.name ?? "";
     const label = branch ? `${branch} · ${d.name}` : d.name;
     return {
-      id: d.id, name: d.name, sn: d.sn, branch, lastSeen: d.lastSeen,
+      id: d.id, name: d.name, sn: d.sn, kind: d.sn ? "zkteco" : "api", branch, lastSeen: d.lastSeen,
       todayScans: todays.reduce((n, p) => n + (p.inVia === label ? 1 : 0) + (p.outVia === label && p.checkOut !== p.checkIn ? 1 : 0), 0),
       online: d.lastSeen ? now - new Date(d.lastSeen).getTime() < 15 * 60_000 : false,
     };
@@ -35,7 +39,7 @@ export default async function ScannersPage() {
         <StatCard icon={Activity} label="สแกนวันนี้" value={`${rows.reduce((n, r) => n + r.todayScans, 0)} ครั้ง`} />
       </StatGrid>
       <div style={{ height: 20 }} />
-      <ScannersManager rows={rows} branches={branchList.map((b) => ({ id: b._id, name: b.name }))} canEdit={me.role === "executive"} />
+      <ScannersManager rows={rows} branches={branchList.map((b) => ({ id: b._id, name: b.name }))} canEdit={me.role === "executive"} origin={origin} />
     </>
   );
 }

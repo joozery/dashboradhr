@@ -46,8 +46,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       active: doc.activeAi, limit: doc.aiMonthlyLimit ?? 100, used,
       fcm: doc.fcm && { projectId: doc.fcm.projectId, clientEmail: doc.fcm.clientEmail },
       apns: doc.apns && { keyId: doc.apns.keyId, teamId: doc.apns.teamId, bundleId: doc.apns.bundleId, sandbox: doc.apns.sandbox },
-      scanners: (doc.scanners ?? []).map((d) => ({ id: d.id, name: d.name, lastSeen: d.lastSeen, sn: d.sn, branchId: d.branchId })),
-      branches: (await (await collections()).branches.find().sort({ _id: 1 }).toArray()).map((b) => ({ id: b._id, name: b.name })),
       origin: `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`,
     };
   }
