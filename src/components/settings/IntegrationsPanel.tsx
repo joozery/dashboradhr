@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addScanner, addZkDevice, removeAiProvider, removeApns, removeFcm, saveApns, removeScanner, saveAiProvider, saveFcm, setAiOptions } from "@/app/(app)/settings/integrations-actions";
@@ -122,10 +123,10 @@ export function IntegrationsPanel({ view }: { view: IntegrationsView }) {
           <Field label="เครื่อง ZKTeco (ชื่อ)"><Input value={zkName} onChange={(e) => setZkName(e.target.value)} placeholder="เช่น SpeedFace สาขาลาดพร้าว" /></Field>
           <Field label="Serial Number ของเครื่อง"><Input value={zkSn} onChange={(e) => setZkSn(e.target.value)} placeholder="เช่น CKPG123456789" /></Field>
           <Field label="สาขาที่ติดตั้ง">
-            <select value={zkBranch} onChange={(e) => setZkBranch(e.target.value)} style={{ height: 36, borderRadius: 8, padding: "0 8px", border: "1px solid var(--border)" }}>
+            <Select value={zkBranch} onChange={(e) => setZkBranch(e.target.value)} aria-label="สาขาที่ติดตั้ง">
               <option value="">— ไม่ระบุ —</option>
               {view.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+            </Select>
           </Field>
           <Button disabled={pending || !zkName.trim() || !zkSn.trim()} onClick={() => run(() => addZkDevice(zkName, zkSn, zkBranch), () => { setZkName(""); setZkSn(""); setZkBranch(""); })}>เพิ่มเครื่อง ZKTeco</Button>
         </div>
