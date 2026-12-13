@@ -12,6 +12,8 @@ export const ROLE_LABEL: Record<Role, string> = { hr: "ฝ่ายบุคค�
 
 export const LEAVE_TYPES = { annual: "ลาพักร้อน", sick: "ลาป่วย", personal: "ลากิจ", other: "ลาอื่นๆ" } as const;
 export type LeaveType = keyof typeof LEAVE_TYPES;
+/** Annual (vacation) leave is retired: it is no longer offered or counted, but old leaves keep their label via LEAVE_TYPES. */
+export const ACTIVE_LEAVE_TYPES = { sick: LEAVE_TYPES.sick, personal: LEAVE_TYPES.personal, other: LEAVE_TYPES.other } as const;
 export const isLeaveType = (v: unknown): v is LeaveType => typeof v === "string" && v in LEAVE_TYPES;
 
 export type LeaveStatus = "pending" | "approved" | "rejected";

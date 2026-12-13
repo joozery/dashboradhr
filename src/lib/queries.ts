@@ -354,6 +354,7 @@ export async function getLeaveAlerts(): Promise<LeaveAlert[]> {
   const alerts: LeaveAlert[] = [];
   for (const e of staff) {
     for (const type of Object.keys(quota) as LeaveType[]) {
+      if (type === "annual") continue;
       const b = leaveBalance(quota[type], used.get(`${e._id}|${type}`) ?? 0);
       if (b.out || b.low) alerts.push({ employee: e, branch: branchList.find((x) => x._id === e.branchId), type, used: b.used, quota: b.quota, remaining: b.remaining ?? 0, out: b.out });
     }

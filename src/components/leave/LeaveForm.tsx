@@ -5,7 +5,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { LEAVE_TYPES } from "@/lib/config";
+import { ACTIVE_LEAVE_TYPES } from "@/lib/config";
 import { useServerForm } from "@/lib/use-server-form";
 import s from "./LeaveForm.module.css";
 
@@ -24,7 +24,7 @@ export function LeaveForm({ employees, successHref, cancelHref }: { employees: {
         </Select>
       </Field>
       <Field label="ประเภทการลา" className={s.full}>
-        <Select name="type">{Object.entries(LEAVE_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select>
+        <Select name="type">{Object.entries(ACTIVE_LEAVE_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select>
       </Field>
       <Field label="ตั้งแต่วันที่"><DatePicker name="startDate" required /></Field>
       <Field label="ถึงวันที่"><DatePicker name="endDate" required /></Field>

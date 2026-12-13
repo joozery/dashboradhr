@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { LEAVE_TYPES, MANAGERS } from "@/lib/config";
+import { ACTIVE_LEAVE_TYPES, MANAGERS } from "@/lib/config";
 import { audit } from "@/lib/audit";
 import { requireUser, startSession } from "@/lib/auth";
 import type { Role } from "@/lib/config";
@@ -173,7 +173,7 @@ export async function saveLeaveQuota(prev: FormState, formData: FormData): Promi
   await requireUser(MANAGERS);
   const fail = failWith(prev);
   const values: Record<string, number> = {};
-  for (const [key, label] of Object.entries(LEAVE_TYPES)) {
+  for (const [key, label] of Object.entries(ACTIVE_LEAVE_TYPES)) {
     const n = Number(text(formData, key));
     if (!Number.isInteger(n) || n < 0 || n > 365) return fail(`สิทธิ์${label}ต้องเป็นจำนวนเต็ม 0-365 วัน (0 = ไม่จำกัด)`);
     values[key] = n;

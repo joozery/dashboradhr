@@ -19,7 +19,7 @@ import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Table } from "@/components/ui/Table";
 import { requireUser } from "@/lib/auth";
 import { collections } from "@/lib/db";
-import { LEAVE_TYPES, canManage } from "@/lib/config";
+import { ACTIVE_LEAVE_TYPES, canManage } from "@/lib/config";
 import { bangkokDate, baht, DAY_NAMES, tenure } from "@/lib/format";
 import { leaveBalance, getLeaveQuota } from "@/lib/leave-quota";
 import { getEmployeeProfile, getLeaveUsage } from "@/lib/queries";
@@ -152,7 +152,7 @@ export default async function EmployeeProfilePage({ params }: PageProps<"/employ
           </Card>
           <Card title="การลาปีนี้" description="เทียบกับสิทธิ์ต่อปี">
             <ul className={s.leaves}>
-              {Object.entries(LEAVE_TYPES).map(([k, label]) => {
+              {Object.entries(ACTIVE_LEAVE_TYPES).map(([k, label]) => {
                 const b = leaveBalance(quota[k as keyof typeof quota], usage[k as keyof typeof usage]);
                 const pct = b.quota === 0 ? 0 : Math.min(100, Math.round((b.used / b.quota) * 100));
                 return (

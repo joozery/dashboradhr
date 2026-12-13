@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Field";
-import { LEAVE_TYPES } from "@/lib/config";
+import { ACTIVE_LEAVE_TYPES } from "@/lib/config";
 import s from "@/components/employees/EmployeeFilters.module.css";
 
 export function LeaveFilters({ values, resultCount }: { values: { q?: string; type?: string; status?: string }; resultCount: number }) {
@@ -15,7 +15,7 @@ export function LeaveFilters({ values, resultCount }: { values: { q?: string; ty
       </div>
       <Select name="type" defaultValue={values.type ?? ""} aria-label="ประเภทการลา" className={s.select}>
         <option value="">ทุกประเภท</option>
-        {Object.entries(LEAVE_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        {Object.entries(ACTIVE_LEAVE_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
       </Select>
       <Button variant="secondary">ใช้ตัวกรอง</Button>
       {filtered && <ButtonLink href={values.status ? `/leave?status=${values.status}` : "/leave"} variant="ghost">ล้าง</ButtonLink>}
